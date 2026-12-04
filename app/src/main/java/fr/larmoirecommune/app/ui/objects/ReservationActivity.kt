@@ -30,6 +30,8 @@ class ReservationActivity : AppCompatActivity() {
     private val viewModel: ReservationViewModel by viewModels()
     private var objectId: Int = -1
     private var selectedLieuId: Int = -1
+    // TODO(temporaire) : objet lourd = seule la Maison Maladière est proposée (à remplacer par des lieux par objet)
+    private var objetLourd = false
     private var selectedLieu: Lieu? = null
     private var objectName: String = ""
     private var nbSemaines: Int = 1
@@ -48,6 +50,7 @@ class ReservationActivity : AppCompatActivity() {
 
         objectId = intent.getIntExtra("OBJECT_ID", -1)
         objectName = intent.getStringExtra("OBJECT_NAME") ?: ""
+        objetLourd = intent.getBooleanExtra("OBJET_LOURD", false)
         binding.header.screenTitle.text = "Réserver"
         binding.header.btnBack.setOnClickListener { finish() }
 
@@ -299,8 +302,15 @@ class ReservationActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateMapMarkers(lieux: List<Lieu>) {
+    private fun updateMapMarkers(allLieux: List<Lieu>) {
         binding.map.overlays.clear()
+        val lieux = if (objetLourd) allLieux.filter { it.id == LIEU_OBJETS_LOURDS_ID } else allLieux
+        if (objetLourd && lieux.size == 1 && selectedLieu == null) {
+            selectedLieu = lieux[0]
+            selectedLieuId = LIEU_OBJETS_LOURDS_ID
+            showLieuInfo(lieux[0])
+            Toast.makeText(this, "Objet lourd : retrait uniquement à la Maison Maladière", Toast.LENGTH_LONG).show()
+        }
 
         if (lieux.isEmpty()) return
 
@@ -342,6 +352,8 @@ class ReservationActivity : AppCompatActivity() {
 
     companion object {
         private const val REQUEST_RECAP = 4201
+        /** TODO(temporaire) : Maison Maladière, 25 rue Balzac 21000 Dijon. */
+        private const val LIEU_OBJETS_LOURDS_ID = 2
         /** Premier jeudi réservable : tient compte de la clôture du mercredi 16h. */
         fun firstUpcomingThursday(): Calendar =
             fr.larmoirecommune.app.utils.BookingCalendar.firstBookableThursday()

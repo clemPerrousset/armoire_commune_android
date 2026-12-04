@@ -213,7 +213,8 @@ data class UpdateObjectRequest(
     val description: String,
     @SerialName("tag_ids") val tagIds: List<Int>,
     @SerialName("consommable_ids") val consommableIds: List<Int>,
-    val stockage: String? = null
+    val stockage: String? = null,
+    @SerialName("objet_lourd") val objetLourd: Boolean? = null
 )
 
 // --- OBJETS ET RÉSERVATIONS ---
@@ -230,6 +231,10 @@ data class Objet(
     val disponibiliteGlobale: Boolean = true,
 
     val alert: Boolean = false,
+
+    // TODO(temporaire) : objet lourd = retrait uniquement à la Maison Maladière (id 2)
+    @SerialName("objet_lourd")
+    val objetLourd: Boolean = false,
 
     @SerialName("tag_id")
     val tagId: Int? = null,
@@ -372,7 +377,8 @@ data class CreateObjectRequest(
     @SerialName("tag_ids") val tagIds: List<Int> = emptyList(),
     @SerialName("consommable_ids") val consommableIds: List<Int>,
     @SerialName("disponibilite_globale") val disponibiliteGlobale: Boolean = true,
-    val stockage: String? = null
+    val stockage: String? = null,
+    @SerialName("objet_lourd") val objetLourd: Boolean = false
 )
 
 @Serializable

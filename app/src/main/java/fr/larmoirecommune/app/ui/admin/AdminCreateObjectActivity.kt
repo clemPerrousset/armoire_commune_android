@@ -74,6 +74,7 @@ class AdminCreateObjectActivity : AppCompatActivity() {
         binding.objectName.setText(obj.nom)
         binding.objectDesc.setText(obj.description)
         binding.objectStockage.setText(obj.stockage.orEmpty())
+        binding.checkObjetLourd.isChecked = obj.objetLourd
         selectedTagIds.clear()
         selectedTagIds.addAll(obj.allTags.mapNotNull { it.id })
         selectedConsommableIds.clear()
@@ -145,12 +146,13 @@ class AdminCreateObjectActivity : AppCompatActivity() {
                     nom, desc,
                     tagIds = selectedTagIds.toList(),
                     consommableIds = selectedConsommableIds.toList(),
-                    stockage = stockage.ifBlank { null }
+                    stockage = stockage.ifBlank { null },
+                    objetLourd = binding.checkObjetLourd.isChecked
                 )?.id
             } else {
                 repository.updateObject(
                     existingId,
-                    UpdateObjectRequest(nom, desc, selectedTagIds.toList(), selectedConsommableIds.toList(), stockage)
+                    UpdateObjectRequest(nom, desc, selectedTagIds.toList(), selectedConsommableIds.toList(), stockage, binding.checkObjetLourd.isChecked)
                 )?.id
             }
 

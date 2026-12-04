@@ -64,7 +64,8 @@ class AdminRepository {
         description: String,
         tagIds: List<Int> = emptyList(),
         consommableIds: List<Int> = emptyList(),
-        stockage: String? = null
+        stockage: String? = null,
+        objetLourd: Boolean = false
     ): Objet? {
         return try {
             val request = CreateObjectRequest(
@@ -73,7 +74,8 @@ class AdminRepository {
                 tagIds = tagIds,
                 consommableIds = consommableIds,
                 disponibiliteGlobale = true,
-                stockage = stockage
+                stockage = stockage,
+                objetLourd = objetLourd
             )
             ApiClient.client.post(ApiClient.getUrl("/objets")) {
                 contentType(ContentType.Application.Json)

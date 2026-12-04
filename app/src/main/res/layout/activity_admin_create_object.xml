@@ -139,6 +139,16 @@
                     android:inputType="textCapCharacters"/>
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- TODO(temporaire) : sera remplacé par des lieux autorisés par objet -->
+            <CheckBox
+                android:id="@+id/checkObjetLourd"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginTop="8dp"
+                android:text="Objet lourd (retrait uniquement à la Maison Maladière)"
+                android:textSize="14sp"/>
+
             <!-- Photo de l'objet -->
             <TextView
                 android:layout_width="wrap_content"

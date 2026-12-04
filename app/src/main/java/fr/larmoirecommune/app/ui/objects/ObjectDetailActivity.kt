@@ -31,6 +31,7 @@ class ObjectDetailActivity : AppCompatActivity() {
     private val userRepository = UserRepository()
     private val objectRepository = ObjectRepository()
     private var isFavorite = false
+    private var objetLourd = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +47,7 @@ class ObjectDetailActivity : AppCompatActivity() {
             if (obj == null) return@observe
             binding.detailName.text = obj.nom
             binding.detailDesc.text = obj.description
+            objetLourd = obj.objetLourd
             binding.reserveButton.isEnabled = obj.disponibiliteGlobale
 
             val categories = obj.allTags
@@ -124,6 +126,7 @@ class ObjectDetailActivity : AppCompatActivity() {
                 startActivity(Intent(this, ReservationActivity::class.java).apply {
                     putExtra("OBJECT_ID", objectId)
                     putExtra("OBJECT_NAME", binding.detailName.text.toString())
+                    putExtra("OBJET_LOURD", objetLourd)
                 })
             }
         }
