@@ -289,7 +289,9 @@ data class Reservation(
     val objet: ObjetBrief? = null,
     val lieu: LieuBrief? = null,
     // Emprunteur : renvoyé uniquement par les routes admin (/admin/reservations)
-    val user: UserBrief? = null
+    val user: UserBrief? = null,
+    // Archivée par un admin : masquée de la gestion, conservée côté serveur
+    val archivee: Boolean = false
 )
 
 @Serializable

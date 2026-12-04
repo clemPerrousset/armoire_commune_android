@@ -34,6 +34,7 @@ import fr.larmoirecommune.app.ui.admin.AdminDeleteObjectsActivity
 
 import fr.larmoirecommune.app.ui.admin.AdminCreateObjectActivity
 import fr.larmoirecommune.app.ui.admin.AdminReservationsActivity
+import fr.larmoirecommune.app.ui.admin.AdminReservationsArchiveesActivity
 import fr.larmoirecommune.app.ui.auth.LoginActivity
 import fr.larmoirecommune.app.ui.objects.ObjectListActivity
 import fr.larmoirecommune.app.ui.objects.ReservationListActivity
@@ -356,6 +357,9 @@ class MainActivity : AppCompatActivity() {
             })
             items.add(DashboardItem("Désinscriptions à vérifier", R.drawable.ic_check_circle) {
                 startActivity(Intent(this, AdminDesinscriptionsActivity::class.java))
+            })
+            items.add(DashboardItem("Réservations archivées", R.drawable.ic_reservations) {
+                startActivity(Intent(this, AdminReservationsArchiveesActivity::class.java))
             })
             items.add(DashboardItem("Modifier un objet", R.drawable.ic_edit) {
                 startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "objet"))

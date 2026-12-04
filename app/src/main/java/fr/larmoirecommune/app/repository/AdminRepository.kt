@@ -394,6 +394,37 @@ class AdminRepository {
         }
     }
 
+    // --- ARCHIVAGE DES RÉSERVATIONS TERMINÉES ---
+
+    suspend fun archiverReservation(reservationId: Int): Boolean {
+        return try {
+            ApiClient.client.post(ApiClient.getUrl("/admin/reservations/$reservationId/archiver"))
+                .status.value in 200..299
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    suspend fun desarchiverReservation(reservationId: Int): Boolean {
+        return try {
+            ApiClient.client.post(ApiClient.getUrl("/admin/reservations/$reservationId/desarchiver"))
+                .status.value in 200..299
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    suspend fun getReservationsArchivees(): List<Reservation> {
+        return try {
+            ApiClient.client.get(ApiClient.getUrl("/admin/reservations/archivees")).body()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
     suspend fun returnObject(reservationId: Int): Boolean {
         return try {
             ApiClient.client.post(ApiClient.getUrl("/admin/reservations/$reservationId/return"))

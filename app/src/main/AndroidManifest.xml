@@ -53,6 +53,7 @@
         <activity android:name=".ui.profile.CookiePolicyActivity" />
         <activity android:name=".ui.objects.ReservationRecapActivity" />
         <activity android:name=".ui.admin.AdminEvenementsActivity" />
+        <activity android:name=".ui.admin.AdminReservationsArchiveesActivity" />
         <activity android:name=".ui.admin.AdminCreateEvenementActivity" />
         <activity android:name=".ui.admin.AdminDesinscriptionsActivity" />
         <activity android:name=".ui.admin.AdminPickEditActivity" />

@@ -66,6 +66,23 @@ class AdminReservationsActivity : AppCompatActivity() {
         binding = ActivityAdminReservationsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Corbeille : visible uniquement sur les réservations terminées
+        adapter.onArchive = { reservation ->
+            AlertDialog.Builder(this)
+                .setTitle("Archiver la réservation ?")
+                .setMessage("« ${reservation.objet?.nom ?: "Objet #${reservation.objetId}"} » disparaîtra de cette liste. " +
+                    "Elle reste conservée et consultable dans « Réservations archivées ».")
+                .setNegativeButton("Annuler", null)
+                .setPositiveButton("Archiver") { _, _ ->
+                    lifecycleScope.launch {
+                        val ok = repository.archiverReservation(reservation.id ?: return@launch)
+                        Toast.makeText(this@AdminReservationsActivity, if (ok) "Réservation archivée" else "Erreur", Toast.LENGTH_SHORT).show()
+                        loadReservations()
+                    }
+                }
+                .show()
+        }
+
         binding.btnBack.setOnClickListener { finish() }
         binding.btnRetraitsPdf.setOnClickListener { exportRetraitsPdf() }
 
@@ -140,6 +157,9 @@ class AdminReservationAdapter(
 ) : RecyclerView.Adapter<AdminReservationAdapter.ViewHolder>() {
     private var list: List<Reservation> = emptyList()
 
+    /** Si défini, une corbeille rouge s'affiche sur les réservations terminées. */
+    var onArchive: ((Reservation) -> Unit)? = null
+
     fun submitList(newList: List<Reservation>) {
         list = newList
         notifyDataSetChanged()
@@ -170,6 +190,11 @@ class AdminReservationAdapter(
             holder.binding.resBorrower.visibility = android.view.View.GONE
         }
         holder.binding.resStatus.text = statusLabel(item.status)
+
+        val archive = onArchive
+        holder.binding.btnArchive.visibility =
+            if (archive != null && item.status == "terminee") android.view.View.VISIBLE else android.view.View.GONE
+        holder.binding.btnArchive.setOnClickListener { archive?.invoke(item) }
 
         holder.itemView.setOnClickListener { onItemClick(item) }
     }
