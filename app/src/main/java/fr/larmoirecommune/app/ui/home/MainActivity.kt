@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import fr.larmoirecommune.app.R
 import fr.larmoirecommune.app.model.User
 import fr.larmoirecommune.app.ui.admin.AdminCreateEvenementActivity
-import fr.larmoirecommune.app.ui.admin.AdminDesinscriptionsActivity
 import fr.larmoirecommune.app.ui.admin.AdminEvenementsActivity
 import fr.larmoirecommune.app.network.ApiClient
 import fr.larmoirecommune.app.ui.admin.AdminCreateConsommableActivity
@@ -274,9 +273,6 @@ class MainActivity : AppCompatActivity() {
             })
             items.add(DashboardItem("Créer un événement", R.drawable.ic_add_box) {
                 startActivity(Intent(this, AdminCreateEvenementActivity::class.java))
-            })
-            items.add(DashboardItem("Désinscriptions à vérifier", R.drawable.ic_check_circle) {
-                startActivity(Intent(this, AdminDesinscriptionsActivity::class.java))
             })
             items.add(DashboardItem("Réservations archivées", R.drawable.ic_reservations) {
                 startActivity(Intent(this, AdminReservationsArchiveesActivity::class.java))

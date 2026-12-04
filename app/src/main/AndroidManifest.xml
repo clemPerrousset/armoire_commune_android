@@ -56,7 +56,7 @@
         <activity android:name=".ui.admin.AdminEvenementsActivity" />
         <activity android:name=".ui.admin.AdminReservationsArchiveesActivity" />
         <activity android:name=".ui.admin.AdminCreateEvenementActivity" />
-        <activity android:name=".ui.admin.AdminDesinscriptionsActivity" />
+        
         <activity android:name=".ui.admin.AdminPickEditActivity" />
         <activity android:name=".ui.admin.AdminCreateConsommableActivity" />
         <activity android:name=".ui.common.ImageViewerActivity" />

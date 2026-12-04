@@ -256,26 +256,6 @@ class AdminRepository {
     suspend fun uploadEvenementImage(id: Int, imageBytes: ByteArray, mimeType: String): Boolean =
         uploadImage("/admin/evenements/$id/image", imageBytes, mimeType)
 
-    /** Désinscriptions déclarées par les adhérents, à vérifier (remboursement manuel via Yapla). */
-    suspend fun getDesinscriptions(): List<fr.larmoirecommune.app.model.EvenementInscrit> {
-        return try {
-            ApiClient.client.get(ApiClient.getUrl("/admin/evenements/desinscriptions")).body()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            emptyList()
-        }
-    }
-
-    suspend fun traiterDesinscription(inscriptionId: Int): Boolean {
-        return try {
-            ApiClient.client.post(ApiClient.getUrl("/admin/evenements/desinscriptions/$inscriptionId/traiter"))
-                .status.value in 200..299
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
-    }
-
     suspend fun uploadConsommableImage(consommableId: Int, imageBytes: ByteArray, mimeType: String): Boolean =
         uploadImage("/admin_meta/consommables/$consommableId/image", imageBytes, mimeType)
 

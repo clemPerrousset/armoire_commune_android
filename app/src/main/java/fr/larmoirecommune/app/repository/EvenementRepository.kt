@@ -19,24 +19,4 @@ class EvenementRepository {
             emptyList()
         }
     }
-
-    /** « Je suis inscrit » : déclare l'inscription (l'inscription réelle se fait sur Yapla). */
-    suspend fun sInscrire(id: Int): Boolean {
-        return try {
-            ApiClient.client.post(ApiClient.getUrl("/evenements/$id/inscription")).status.value in 200..299
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
-    }
-
-    /** « Me désinscrire » : placé dans les désinscriptions à vérifier côté admin. */
-    suspend fun seDesinscrire(id: Int): Boolean {
-        return try {
-            ApiClient.client.delete(ApiClient.getUrl("/evenements/$id/inscription")).status.value in 200..299
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
-    }
 }

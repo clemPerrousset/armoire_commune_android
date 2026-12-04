@@ -201,7 +201,7 @@ private fun DashboardCard(item: DashboardItem, tone: Tone) {
 }
 
 @Composable
-internal fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (Evenement) -> Unit) {
+internal fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onAddToCalendar: (Evenement) -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier
@@ -256,7 +256,7 @@ internal fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (
             if (!ev.urlYapla.isNullOrBlank()) {
                 EventButton("S'inscrire sur Yapla", filled = true) { onOpenYapla(ev.urlYapla) }
             }
-            EventButton(if (ev.inscrit) "Me désinscrire" else "Je suis inscrit", filled = false) { onToggle(ev) }
+            EventButton("Ajouter à l'agenda", filled = false) { onAddToCalendar(ev) }
         }
     }
 }
