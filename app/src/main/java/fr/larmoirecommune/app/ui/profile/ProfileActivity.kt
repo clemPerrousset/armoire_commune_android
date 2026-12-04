@@ -77,11 +77,15 @@ class ProfileActivity : AppCompatActivity() {
         setupEditListeners()
     }
 
+    override fun onResume() {
+        super.onResume()
+        loadAccountInfo()
+    }
+
     private fun loadProfileData() {
         binding.profileName.text = profileManager.userName ?: "Entrez votre nom"
         binding.profileEmail.text = ApiClient.currentUserEmail ?: "Membre"
-        binding.tvCredits.text = "${ApiClient.currentUserCredits} crédit(s) restant(s)"
-        loadAccountInfo()
+        binding.tvCredits.text = "Crédits : chargement…"
         profileManager.avatarUri?.let {
             loadAvatar(Uri.parse(it))
         }
@@ -91,9 +95,11 @@ class ProfileActivity : AppCompatActivity() {
     private fun loadAccountInfo() {
         lifecycleScope.launch {
             try {
-                val user: fr.larmoirecommune.app.model.User =
-                    ApiClient.client.get(ApiClient.getUrl("users/me")).body()
-                ApiClient.currentUserCredits = user.credits
+                val user = UserRepository().refreshMe()
+                if (user == null) {
+                    binding.tvCredits.text = "Crédits indisponibles (pas de connexion)"
+                    return@launch
+                }
                 binding.tvCredits.text = "${user.credits} crédit(s) restant(s)"
                 binding.tvMemberType.text = when (user.typeAdhesion) {
                     "solidaire" -> "Adhérent·e solidaire"

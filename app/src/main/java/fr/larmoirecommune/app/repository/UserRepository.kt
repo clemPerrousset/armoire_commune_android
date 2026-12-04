@@ -17,6 +17,24 @@ import fr.larmoirecommune.app.model.PasswordChangeRequest
 
 class UserRepository {
 
+    /**
+     * Relit le profil sur le serveur (GET /users/me) et met à jour le cache en mémoire.
+     * Retourne null si le serveur est injoignable : l'appelant ne doit alors PAS afficher
+     * la valeur en cache comme si elle venait du serveur.
+     */
+    suspend fun refreshMe(): fr.larmoirecommune.app.model.User? {
+        return try {
+            val response = ApiClient.client.get(ApiClient.getUrl("/users/me"))
+            if (response.status.value !in 200..299) return null
+            val user: fr.larmoirecommune.app.model.User = response.body()
+            ApiClient.currentUserCredits = user.credits
+            user
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
     suspend fun getHistorique(): List<Objet> {
         return try {
             ApiClient.client.get(ApiClient.getUrl("/users/historique")).body()

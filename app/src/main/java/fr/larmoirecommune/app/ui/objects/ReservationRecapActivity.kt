@@ -41,8 +41,18 @@ class ReservationRecapActivity : AppCompatActivity() {
         binding.recapDates.text = "📅 Retrait : ${intent.getStringExtra("DATE_DEBUT")}\n" +
             "↩ Retour avant : ${intent.getStringExtra("DATE_FIN")}\n" +
             "Durée : $nb semaine(s)"
-        val before = ApiClient.currentUserCredits
-        binding.recapCredits.text = "🪙 Crédits : $before → ${before - nb} ($nb crédit(s) débité(s))"
+        var before = ApiClient.currentUserCredits
+        binding.recapCredits.text = "🪙 Crédits : vérification…"
+        binding.btnConfirm.isEnabled = false
+        lifecycleScope.launch {
+            // Solde relu sur le serveur : le cache peut être périmé (crédits modifiés par un admin)
+            val me = fr.larmoirecommune.app.repository.UserRepository().refreshMe()
+            if (me != null) before = me.credits
+            binding.recapCredits.text = if (me != null)
+                "🪙 Crédits : $before → ${before - nb} ($nb crédit(s) débité(s))"
+            else "🪙 Solde indisponible : $nb crédit(s) seront débités"
+            binding.btnConfirm.isEnabled = true
+        }
         if (closed > 0) {
             binding.recapWarning.text = "⚠ L'équipe est en congé sur cette période : la réservation sera " +
                 "prolongée de $closed semaine(s), sans crédit supplémentaire."
