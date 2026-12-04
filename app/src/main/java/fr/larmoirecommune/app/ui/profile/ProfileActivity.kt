@@ -101,6 +101,12 @@ class ProfileActivity : AppCompatActivity() {
                     return@launch
                 }
                 binding.tvCredits.text = "${user.credits} crédit(s) restant(s)"
+                // Prénom et nom enregistrés à l'adhésion : ils priment sur la valeur locale du téléphone
+                val fullName = "${user.prenom} ${user.nom}".trim()
+                if (fullName.isNotBlank()) {
+                    profileManager.userName = fullName
+                    binding.profileName.text = fullName
+                }
                 binding.tvMemberType.text = when (user.typeAdhesion) {
                     "solidaire" -> "Adhérent·e solidaire"
                     "bienfaiteur" -> "Bienfaiteur·ice / Structure"
