@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fr.larmoirecommune.app.R
+import fr.larmoirecommune.app.model.Bilan
 import fr.larmoirecommune.app.model.User
 import fr.larmoirecommune.app.ui.admin.AdminCreateEvenementActivity
 import fr.larmoirecommune.app.ui.admin.AdminEvenementsActivity
@@ -57,6 +58,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private var dashboardItems by mutableStateOf<List<DashboardItem>>(emptyList())
     private var showPasswordReminder by mutableStateOf(false)
+    private var bilan by mutableStateOf<Bilan?>(null)
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -123,6 +125,7 @@ class MainActivity : AppCompatActivity() {
                 items = dashboardItems,
                 showPasswordReminder = showPasswordReminder,
                 onPasswordReminderClick = { startActivity(Intent(this, ProfileActivity::class.java)) },
+                bilan = bilan,
             ) {
                 startActivity(Intent(this, ObjectListActivity::class.java))
             }
@@ -144,6 +147,7 @@ class MainActivity : AppCompatActivity() {
                 if (ApiClient.token == null) {
                     ApiClient.clearSession()
                     showPasswordReminder = false
+                    bilan = null
                     setupDashboardItems()
                     return@launch
                 }
@@ -160,6 +164,7 @@ class MainActivity : AppCompatActivity() {
                 showPasswordReminder = user.hasDefaultPassword
 
                 showPendingNotifications()
+                loadBilan()
 
                 // Update welcome text if user has a name (assuming User has prenom/nom)
                 // binding.welcomeText.text = "Bonjour ${user.prenom ?: ""} !"
@@ -170,11 +175,21 @@ class MainActivity : AppCompatActivity() {
                 ApiClient.currentUserIsAdmin = false
                 ApiClient.currentUserIsPointRelais = false
                 ApiClient.currentUserEmail = null
+                bilan = null
                 // Toast.makeText(this@MainActivity, "Mode hors ligne", Toast.LENGTH_SHORT).show()
             } finally {
                 // 3. Construction du menu (que l'appel ait réussi ou échoué)
                 setupDashboardItems()
             }
+        }
+    }
+
+    /** Bilan économies / CO₂ de l'accueil : échec silencieux (l'entête reste simplement masqué). */
+    private fun loadBilan() {
+        lifecycleScope.launch {
+            val result = UserRepository().getBilan()
+            // Déconnecté entre-temps : on n'affiche rien
+            bilan = if (ApiClient.token == null) null else result
         }
     }
 

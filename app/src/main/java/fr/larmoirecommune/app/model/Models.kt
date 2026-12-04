@@ -26,6 +26,17 @@ data class User(
     @SerialName("has_default_password") val hasDefaultPassword: Boolean = false
 )
 
+/** Bilan d'un adhérent (GET /users/me/bilan) : économies réalisées en empruntant plutôt qu'en achetant neuf. */
+@Serializable
+data class Bilan(
+    @SerialName("prix_economise_brut") val prixEconomiseBrut: Double = 0.0,
+    @SerialName("adhesion_eur") val adhesionEur: Double = 0.0,
+    @SerialName("prix_economise") val prixEconomise: Double = 0.0,
+    @SerialName("co2_economise_kg") val co2EconomiseKg: Double = 0.0,
+    @SerialName("nb_objets") val nbObjets: Int = 0,
+    @SerialName("nb_objets_sans_estimation") val nbObjetsSansEstimation: Int = 0
+)
+
 @Serializable
 data class PasswordChangeRequest(
     @SerialName("current_password") val currentPassword: String,
@@ -190,7 +201,11 @@ data class StatsActivite(
     @SerialName("nouveaux_inscrits") val nouveauxInscrits: Int = 0,
     @SerialName("top_objets") val topObjets: List<NomCount> = emptyList(),
     @SerialName("par_categorie") val parCategorie: List<NomCount> = emptyList(),
-    @SerialName("par_lieu") val parLieu: List<NomCount> = emptyList()
+    @SerialName("par_lieu") val parLieu: List<NomCount> = emptyList(),
+    // Valeurs par défaut : tolère un serveur pas encore à jour
+    @SerialName("prix_economise_eur") val prixEconomiseEur: Double = 0.0,
+    @SerialName("co2_economise_kg") val co2EconomiseKg: Double = 0.0,
+    @SerialName("objets_sans_estimation") val objetsSansEstimation: Int = 0
 )
 
 @Serializable

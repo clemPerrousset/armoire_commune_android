@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.datepicker.MaterialDatePicker
 import fr.larmoirecommune.app.R
 import fr.larmoirecommune.app.databinding.ActivityAdminStatsBinding
 import fr.larmoirecommune.app.databinding.ItemKpiBinding
@@ -20,19 +21,33 @@ import fr.larmoirecommune.app.model.NomCount
 import fr.larmoirecommune.app.model.StatsResponse
 import fr.larmoirecommune.app.repository.AdminRepository
 import fr.larmoirecommune.app.ui.common.BarChartView
+import fr.larmoirecommune.app.utils.BilanFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.ParseException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 /**
- * Vue statistiques (admin) : filtre semaine / mois / année, chiffres clés, graphique
+ * Vue statistiques (admin) : filtre semaine / mois / trimestre / année / dates libres, chiffres clés, graphique
  * dans le temps, classements, et export PDF envoyé par e-mail par le serveur.
  */
 class AdminStatsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAdminStatsBinding
     private val repository = AdminRepository()
     private var periode = "mois"
+    // Plage choisie via « Dates… » (YYYY-MM-DD), utilisée quand periode == "custom"
+    private var customDebut: String? = null
+    private var customFin: String? = null
+    // Dernier bouton de période « classique » : sert à annuler l'ouverture du sélecteur de dates
+    private var previousButtonId = R.id.btnMois
+    private var restoringToggle = false
+    // Libellé de la période pour l'objet du mail
+    private var exportLabel = ""
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -46,14 +61,18 @@ class AdminStatsActivity : AppCompatActivity() {
 
         binding.periodToggle.check(R.id.btnMois)
         binding.periodToggle.addOnButtonCheckedListener { _, id, checked ->
-            if (!checked) return@addOnButtonCheckedListener
+            // « Dates… » est géré par son clic (chargement une fois la plage validée)
+            if (!checked || restoringToggle || id == R.id.btnDates) return@addOnButtonCheckedListener
             periode = when (id) {
                 R.id.btnSemaine -> "semaine"
+                R.id.btnTrimestre -> "trimestre"
                 R.id.btnAnnee -> "annee"
                 else -> "mois"
             }
+            previousButtonId = id
             load()
         }
+        binding.btnDates.setOnClickListener { pickDateRange() }
         binding.btnExport.setOnClickListener { exportPdf() }
         load()
     }
@@ -62,7 +81,7 @@ class AdminStatsActivity : AppCompatActivity() {
         binding.progressBar.visibility = View.VISIBLE
         binding.content.visibility = View.GONE
         lifecycleScope.launch {
-            val stats = repository.getStats(periode)
+            val stats = repository.getStats(periode, customDebut, customFin)
             binding.progressBar.visibility = View.GONE
             if (stats == null) {
                 Toast.makeText(this@AdminStatsActivity, "Impossible de charger les statistiques", Toast.LENGTH_LONG).show()
@@ -74,7 +93,14 @@ class AdminStatsActivity : AppCompatActivity() {
     }
 
     private fun render(s: StatsResponse) {
-        binding.periodLabel.text = "${s.periodeLabel} · du ${frDate(s.debut)} au ${frDate(s.fin)}"
+        val range = "du ${frDate(s.debut)} au ${frDate(s.fin)}"
+        if (periode == "custom") {
+            binding.periodLabel.text = "Période personnalisée · $range"
+            exportLabel = range
+        } else {
+            binding.periodLabel.text = "${s.periodeLabel} · $range"
+            exportLabel = s.periodeLabel
+        }
         val a = s.activite
         val n = s.snapshot
 
@@ -88,6 +114,8 @@ class AdminStatsActivity : AppCompatActivity() {
                 Kpi(a.emprunteursActifs.toString(), "Emprunteurs actifs"),
                 Kpi(a.objetsDistinctsReserves.toString(), "Objets différents réservés"),
                 Kpi(a.nouveauxInscrits.toString(), "Nouveaux inscrits"),
+                Kpi(BilanFormat.euros(a.prixEconomiseEur).toString(), "Économie réalisée"),
+                Kpi("≈\u00A0${BilanFormat.co2(a.co2EconomiseKg)}", "CO₂ évité"),
             )
         )
         fillKpis(
@@ -118,7 +146,59 @@ class AdminStatsActivity : AppCompatActivity() {
 
         binding.footnote.text = "Généré le ${s.genereLe}. « Réservations » est compté à la date de début du prêt, " +
             "« retours » à la date de fin prévue des prêts restitués. " +
-            "Les nouveaux inscrits ne comptent que les comptes créés depuis l'ajout de cette statistique."
+            "Les nouveaux inscrits ne comptent que les comptes créés depuis l'ajout de cette statistique. " +
+            "L'économie réalisée et le CO₂ évité sont des estimations : le total compte chaque objet une seule fois " +
+            "par emprunteur et exclut les adhésions." +
+            (if (a.objetsSansEstimation > 0) " ${a.objetsSansEstimation} objet(s) sans estimation ne sont pas comptés." else "")
+    }
+
+    // --- Période personnalisée ---
+
+    private val isoFormat: SimpleDateFormat
+        get() = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+
+    // Le sélecteur de dates travaille en millisecondes UTC à minuit
+    private fun utcMillisToIso(ms: Long): String = isoFormat.format(Date(ms))
+
+    private fun isoToUtcMillis(iso: String): Long? = try {
+        isoFormat.parse(iso)?.time
+    } catch (e: ParseException) {
+        null
+    }
+
+    /** Remet le bouton de période précédent si l'utilisateur abandonne le choix de dates. */
+    private fun restoreToggle() {
+        if (periode == "custom") return // une plage valide est déjà affichée
+        restoringToggle = true
+        binding.periodToggle.check(previousButtonId)
+        restoringToggle = false
+    }
+
+    private fun pickDateRange() {
+        val builder = MaterialDatePicker.Builder.dateRangePicker().setTitleText("Choisir la période")
+        val d = customDebut
+        val f = customFin
+        if (periode == "custom" && d != null && f != null) {
+            val start = isoToUtcMillis(d)
+            val end = isoToUtcMillis(f)
+            if (start != null && end != null) builder.setSelection(androidx.core.util.Pair(start, end))
+        }
+        val picker = builder.build()
+        picker.addOnPositiveButtonClickListener { selection ->
+            val start = selection.first
+            val end = selection.second
+            if (start == null || end == null) {
+                restoreToggle()
+            } else {
+                customDebut = utcMillisToIso(start)
+                customFin = utcMillisToIso(end)
+                periode = "custom"
+                load()
+            }
+        }
+        picker.addOnNegativeButtonClickListener { restoreToggle() }
+        picker.addOnCancelListener { restoreToggle() }
+        picker.show(supportFragmentManager, "stats_date_range")
     }
 
     private data class Kpi(val value: String, val label: String, val alert: Boolean = false)
@@ -170,7 +250,7 @@ class AdminStatsActivity : AppCompatActivity() {
         binding.btnExport.isEnabled = false
         binding.progressBar.visibility = View.VISIBLE
         lifecycleScope.launch {
-            val pdf = repository.downloadStatsPdf(periode)
+            val pdf = repository.downloadStatsPdf(periode, customDebut, customFin)
             binding.progressBar.visibility = View.GONE
             binding.btnExport.isEnabled = true
             if (pdf == null) {
@@ -178,7 +258,10 @@ class AdminStatsActivity : AppCompatActivity() {
                 return@launch
             }
             val dir = File(cacheDir, "reports").apply { mkdirs() }
-            val file = File(dir, "statistiques-$periode.pdf")
+            val d = customDebut
+            val f = customFin
+            val suffix = if (periode == "custom" && d != null && f != null) "$d-au-$f" else periode
+            val file = File(dir, "statistiques-$suffix.pdf")
             withContext(Dispatchers.IO) { file.writeBytes(pdf) }
             sendByEmail(file)
         }
@@ -187,7 +270,7 @@ class AdminStatsActivity : AppCompatActivity() {
     /** Ouvre l'application e-mail du téléphone : destinataire, objet, texte et PDF en pièce jointe sont préremplis. */
     private fun sendByEmail(file: File) {
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-        val label = binding.periodLabel.text.toString().substringBefore(" ·")
+        val label = exportLabel
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "message/rfc822" // limite le choix aux applications e-mail
             putExtra(Intent.EXTRA_EMAIL, arrayOf(CONTACT_EMAIL))

@@ -1,6 +1,7 @@
 package fr.larmoirecommune.app.repository
 
 import fr.larmoirecommune.app.model.AppNotification
+import fr.larmoirecommune.app.model.Bilan
 import fr.larmoirecommune.app.model.Objet
 import fr.larmoirecommune.app.network.ApiClient
 import io.ktor.client.call.body
@@ -39,6 +40,17 @@ class UserRepository {
         } catch (e: Exception) {
             e.printStackTrace()
             lastRefreshError = e::class.simpleName ?: "erreur"
+            null
+        }
+    }
+
+    /** Bilan économies / CO₂ de l'utilisateur connecté ; null en cas d'échec (jamais bloquant). */
+    suspend fun getBilan(): Bilan? {
+        return try {
+            val response = ApiClient.client.get(ApiClient.getUrl("/users/me/bilan"))
+            if (response.status.value in 200..299) response.body() else null
+        } catch (e: Exception) {
+            e.printStackTrace()
             null
         }
     }

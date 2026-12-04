@@ -174,9 +174,16 @@ class AdminRepository {
 
     // --- STATISTIQUES ---
 
-    suspend fun getStats(periode: String): StatsResponse? {
+    /** Query string de période : `debut`/`fin` (YYYY-MM-DD) ne sont transmis que pour `custom`. */
+    private fun statsQuery(periode: String, debut: String?, fin: String?): String {
+        val q = StringBuilder("periode=$periode")
+        if (periode == "custom" && debut != null && fin != null) q.append("&debut=$debut&fin=$fin")
+        return q.toString()
+    }
+
+    suspend fun getStats(periode: String, debut: String? = null, fin: String? = null): StatsResponse? {
         return try {
-            val response = ApiClient.client.get(ApiClient.getUrl("/admin/stats?periode=$periode"))
+            val response = ApiClient.client.get(ApiClient.getUrl("/admin/stats?${statsQuery(periode, debut, fin)}"))
             if (response.status.value in 200..299) response.body() else null
         } catch (e: Exception) {
             e.printStackTrace()
@@ -185,9 +192,9 @@ class AdminRepository {
     }
 
     /** Télécharge le rapport PDF de la période (null en cas d'échec). */
-    suspend fun downloadStatsPdf(periode: String): ByteArray? {
+    suspend fun downloadStatsPdf(periode: String, debut: String? = null, fin: String? = null): ByteArray? {
         return try {
-            val response = ApiClient.client.get(ApiClient.getUrl("/admin/stats/pdf?periode=$periode"))
+            val response = ApiClient.client.get(ApiClient.getUrl("/admin/stats/pdf?${statsQuery(periode, debut, fin)}"))
             if (response.status.value in 200..299) response.body<ByteArray>() else null
         } catch (e: Exception) {
             e.printStackTrace()

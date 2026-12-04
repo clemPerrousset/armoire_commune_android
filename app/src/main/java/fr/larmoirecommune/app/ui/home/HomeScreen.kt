@@ -7,8 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,17 +36,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.widget.ImageView
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.load
 import fr.larmoirecommune.app.R
+import fr.larmoirecommune.app.model.Bilan
 import fr.larmoirecommune.app.model.Evenement
 import fr.larmoirecommune.app.network.ApiClient
 import fr.larmoirecommune.app.ui.admin.EventFormat
+import fr.larmoirecommune.app.utils.BilanFormat
 
 // Palette tirée du logo
 private val Teal = Color(0xFF066372)
@@ -71,6 +78,7 @@ fun HomeScreen(
     items: List<DashboardItem>,
     showPasswordReminder: Boolean = false,
     onPasswordReminderClick: () -> Unit = {},
+    bilan: Bilan? = null,
     onSearchClick: () -> Unit
 ) {
     Box(
@@ -102,6 +110,9 @@ fun HomeScreen(
             if (showPasswordReminder) {
                 item(span = { GridItemSpan(maxLineSpan) }) { PasswordReminder(onPasswordReminderClick) }
             }
+            if (bilan != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) { BilanHeader(bilan) }
+            }
             item(span = { GridItemSpan(maxLineSpan) }) { SearchBar(onSearchClick) }
             // Turquoise, jaune, vert en alternance ; rouge réservé aux éléments d'alerte
             val palette = listOf(Tone.TEAL, Tone.YELLOW, Tone.GREEN)
@@ -110,6 +121,118 @@ fun HomeScreen(
                 DashboardCard(item, if (item.alert) Tone.RED else palette[tones[index] % palette.size])
             }
         }
+    }
+}
+
+/**
+ * Entête « Votre bilan » : économies réalisées et CO₂ évité grâce aux emprunts terminés.
+ * N'est affiché par l'appelant que si le bilan est chargé (connecté, sans erreur).
+ */
+@Composable
+fun BilanHeader(bilan: Bilan, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(4.dp, shape)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFFE3F1F3), Color.White)))
+            .border(1.dp, Color(0xFFD3E6E9), shape)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "Votre bilan 🌱",
+            color = Teal,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        if (bilan.nbObjets <= 0) {
+            Text(
+                text = "Empruntez votre premier objet et suivez ici vos économies 🌱",
+                color = Color(0xFF1F2937),
+                fontSize = 15.sp,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BilanTile(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    emoji = "💶",
+                    prefix = null,
+                    amount = BilanFormat.euros(bilan.prixEconomise),
+                    label = "économisés",
+                    hint = "adhésion déduite",
+                    tone = Tone.TEAL
+                )
+                BilanTile(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    emoji = "🌍",
+                    prefix = "≈\u00A0", // le CO₂ est une estimation
+                    amount = BilanFormat.co2(bilan.co2EconomiseKg),
+                    label = "de CO₂ évités",
+                    hint = "en empruntant plutôt qu'en achetant neuf",
+                    tone = Tone.GREEN
+                )
+            }
+            if (bilan.nbObjetsSansEstimation > 0) {
+                Text(
+                    text = "Certains objets n'ont pas encore d'estimation.",
+                    color = Grey,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BilanTile(
+    modifier: Modifier,
+    emoji: String,
+    prefix: String?,
+    amount: BilanFormat.Amount,
+    label: String,
+    hint: String,
+    tone: Tone
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(tone.start, tone.end)))
+            .padding(14.dp)
+    ) {
+        Text(text = emoji, fontSize = 22.sp)
+        Text(
+            text = buildAnnotatedString {
+                if (prefix != null) withStyle(SpanStyle(fontSize = 16.sp)) { append(prefix) }
+                append(amount.number)
+                withStyle(SpanStyle(fontSize = 16.sp)) { append("\u00A0${amount.unit}") }
+            },
+            color = Color.White,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = hint,
+            color = Color.White.copy(alpha = 0.85f),
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
