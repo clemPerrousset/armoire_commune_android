@@ -2,7 +2,6 @@ package fr.larmoirecommune.app.repository
 
 import android.util.Log
 import fr.larmoirecommune.app.model.AuthResponse
-import fr.larmoirecommune.app.model.SignupRequest
 import fr.larmoirecommune.app.network.ApiClient
 import io.ktor.client.call.body
 import io.ktor.client.request.post
@@ -30,32 +29,6 @@ class AuthRepository {
             true
         } catch (e: Exception) {
             Log.e("AuthRepository", "Login failed: ${e::class.simpleName} — ${e.message}", e)
-            false
-        }
-    }
-
-    suspend fun signup(
-        nom: String,
-        prenom: String,
-        email: String,
-        password: String,
-        associationId: Int
-    ): Boolean {
-        return try {
-            val request = SignupRequest(
-                nom = nom,
-                prenom = prenom,
-                email = email,
-                password = password,
-                associationId = associationId
-            )
-            ApiClient.unauthenticatedClient.post(ApiClient.getUrl("/auth/signup")) {
-                contentType(ContentType.Application.Json)
-                setBody(request)
-            }
-            true
-        } catch (e: Exception) {
-            Log.e("AuthRepository", "Signup failed: ${e::class.simpleName} — ${e.message}", e)
             false
         }
     }

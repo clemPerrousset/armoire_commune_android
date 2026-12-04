@@ -11,7 +11,6 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import fr.larmoirecommune.app.R
 import fr.larmoirecommune.app.model.Tag
-import kotlin.random.Random
 
 class TagAdapter(private val onTagClick: (Tag?) -> Unit) :
     ListAdapter<Tag, TagAdapter.TagViewHolder>(TagDiffCallback()) {
@@ -24,9 +23,6 @@ class TagAdapter(private val onTagClick: (Tag?) -> Unit) :
         "#BAFFC9", // Pastel Green
         "#BAE1FF"  // Pastel Blue
     )
-
-    // Store assigned colors so they don't change on scroll
-    private val colorMap = mutableMapOf<Int, Int>()
 
     var selectedTagId: Int? = null
         set(value) {
@@ -51,14 +47,12 @@ class TagAdapter(private val onTagClick: (Tag?) -> Unit) :
         fun bind(tag: Tag) {
             tagText.text = tag.nom
 
-            // Assign color if not assigned yet
+            // Couleur stable : dépend uniquement de l'identifiant de la catégorie
+            // (même couleur à chaque affichage, après rotation ou redémarrage).
             val tagId = tag.id ?: 0
-            if (!colorMap.containsKey(tagId)) {
-                val colorHex = pastelColors[Random.nextInt(pastelColors.size)]
-                colorMap[tagId] = Color.parseColor(colorHex)
-            }
-
-            val bgColor = colorMap[tagId] ?: Color.WHITE
+            val bgColor = Color.parseColor(pastelColors[Math.floorMod(tagId, pastelColors.size)])
+            val dp = itemView.resources.displayMetrics.density
+            fun px(v: Int) = (v * dp).toInt()
 
             // Handle selection visual state
             if (selectedTagId == tag.id) {
@@ -66,13 +60,13 @@ class TagAdapter(private val onTagClick: (Tag?) -> Unit) :
                 tagText.backgroundTintList = ColorStateList.valueOf(bgColor)
                 tagText.alpha = 1.0f
                 tagText.setTextColor(Color.BLACK)
-                tagText.setPadding(32, 8, 32, 8) // slightly bigger
+                tagText.setPadding(px(20), px(12), px(20), px(12))
             } else {
                 // Not selected: slightly transparent or less vibrant
                 tagText.backgroundTintList = ColorStateList.valueOf(bgColor)
-                tagText.alpha = 0.6f
+                tagText.alpha = 0.85f
                 tagText.setTextColor(Color.DKGRAY)
-                tagText.setPadding(16, 8, 16, 8)
+                tagText.setPadding(px(16), px(12), px(16), px(12))
             }
 
             itemView.setOnClickListener {

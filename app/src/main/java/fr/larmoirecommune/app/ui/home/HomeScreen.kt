@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -36,7 +37,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.widget.ImageView
+import androidx.compose.ui.viewinterop.AndroidView
+import coil.load
 import fr.larmoirecommune.app.R
+import fr.larmoirecommune.app.model.Evenement
+import fr.larmoirecommune.app.network.ApiClient
+import fr.larmoirecommune.app.ui.admin.EventFormat
 
 // Palette tirée du logo
 private val Teal = Color(0xFF066372)
@@ -63,6 +70,9 @@ fun HomeScreen(
     items: List<DashboardItem>,
     showPasswordReminder: Boolean = false,
     onPasswordReminderClick: () -> Unit = {},
+    events: List<Evenement> = emptyList(),
+    onEventOpenYapla: (String) -> Unit = {},
+    onEventToggle: (Evenement) -> Unit = {},
     onSearchClick: () -> Unit
 ) {
     Box(
@@ -95,6 +105,11 @@ fun HomeScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) { PasswordReminder(onPasswordReminderClick) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) { SearchBar(onSearchClick) }
+            events.forEach { ev ->
+                item(span = { GridItemSpan(maxLineSpan) }, key = "event-${ev.id}") {
+                    EventCard(ev, onEventOpenYapla, onEventToggle)
+                }
+            }
             // Turquoise, jaune, vert en alternance ; rouge réservé aux éléments d'alerte
             val palette = listOf(Tone.TEAL, Tone.YELLOW, Tone.GREEN)
             val tones = items.runningFold(0) { n, it -> if (it.alert) n else n + 1 }
@@ -126,7 +141,7 @@ private fun PasswordReminder(onClick: () -> Unit) {
         Text(
             text = "Vous utilisez encore le mot de passe initial. Touchez ici pour le changer dans votre profil.",
             color = Color(0xFF7A5200),
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             modifier = Modifier.padding(top = 4.dp)
         )
     }
@@ -188,6 +203,91 @@ private fun DashboardCard(item: DashboardItem, tone: Tone) {
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (Evenement) -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(3.dp, shape)
+            .clip(shape)
+            .background(Color.White)
+            .border(1.dp, Color(0xFFE5E7EB), shape)
+    ) {
+        if (!ev.image.isNullOrBlank()) {
+            AndroidView(
+                factory = { ctx ->
+                    ImageView(ctx).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        contentDescription = "Image de l'événement ${ev.titre}"
+                    }
+                },
+                update = { it.load(ApiClient.getUrl(ev.image)) { crossfade(true) } },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+            )
+        }
+        Column(Modifier.padding(16.dp)) {
+            Text("🎟️ Prochain événement", color = Grey, fontSize = 14.sp)
+            Text(
+                text = ev.titre,
+                color = Teal,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Text(
+                text = "📅 " + EventFormat.dateTime(ev.dateDebut),
+                color = Color(0xFF1F2937),
+                fontSize = 15.sp,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            if (!ev.adresse.isNullOrBlank()) {
+                Text("📍 ${ev.adresse}", color = Color(0xFF1F2937), fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+            }
+            if (!ev.description.isNullOrBlank()) {
+                Text(
+                    text = ev.description,
+                    color = Grey,
+                    fontSize = 14.sp,
+                    maxLines = 4,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            if (!ev.urlYapla.isNullOrBlank()) {
+                EventButton("S'inscrire sur Yapla", filled = true) { onOpenYapla(ev.urlYapla) }
+            }
+            EventButton(if (ev.inscrit) "Me désinscrire" else "Je suis inscrit", filled = false) { onToggle(ev) }
+        }
+    }
+}
+
+@Composable
+private fun EventButton(label: String, filled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = Modifier
+            .padding(top = 10.dp)
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (filled) Teal else Color.White)
+            .border(1.dp, Teal, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (filled) Color.White else Teal,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
         )
     }
 }

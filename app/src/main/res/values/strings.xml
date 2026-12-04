@@ -11,7 +11,7 @@
     <string name="prenom_hint">Prénom</string>
     <string name="login_button">Se connecter</string>
     <string name="signup_button">S\'inscrire</string>
-    <string name="go_to_signup">Pas encore de compte ? S\'inscrire</string>
+    <string name="go_to_signup">Pas de compte ? Adhérez à l\'association</string>
     <string name="go_to_login">Déjà un compte ? Se connecter</string>
 
 

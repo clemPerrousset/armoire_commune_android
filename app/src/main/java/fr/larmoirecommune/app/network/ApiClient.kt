@@ -22,7 +22,7 @@ object ApiClient {
     var currentUserIsAdmin: Boolean = false
     var currentUserIsPointRelais: Boolean = false
     var currentUserEmail: String? = null
-    var currentUserCredits: Int = 100
+    var currentUserCredits: Int = 60
     var currentUserHasDefaultPassword: Boolean = false
 
     // Client pour les requêtes authentifiées (avec Bearer token)

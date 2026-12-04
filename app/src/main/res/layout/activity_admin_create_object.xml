@@ -15,9 +15,13 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
+        android:layout_marginStart="-12dp"
+        android:contentDescription="Retour"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:padding="12dp"
             android:id="@+id/btnBack"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:src="@drawable/ic_arrow_back"
             app:tint="@color/text_primary"
             app:layout_constraintStart_toStartOf="parent"
@@ -89,7 +93,7 @@
                 android:layout_marginTop="2dp"
                 android:text="Touchez pour choisir, plusieurs possibles"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
+                android:textSize="14sp"/>
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/tagChips"
@@ -118,7 +122,7 @@
                 android:layout_height="wrap_content"
                 android:text="Aucun consommable pour l'instant : créez-en un depuis le menu admin."
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone"/>
 
             <com.google.android.material.textfield.TextInputLayout

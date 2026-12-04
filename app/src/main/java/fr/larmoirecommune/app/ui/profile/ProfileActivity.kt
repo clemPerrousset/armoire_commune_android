@@ -15,6 +15,11 @@ import fr.larmoirecommune.app.ui.objects.ReservationListActivity
 import fr.larmoirecommune.app.utils.ProfileManager
 import android.widget.EditText
 import android.view.View
+import android.view.WindowManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
 import android.view.inputmethod.EditorInfo
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -35,6 +40,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 import androidx.core.content.FileProvider
+import io.ktor.client.call.body
+import io.ktor.client.request.get
 
 class ProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProfileBinding
@@ -74,8 +81,38 @@ class ProfileActivity : AppCompatActivity() {
         binding.profileName.text = profileManager.userName ?: "Entrez votre nom"
         binding.profileEmail.text = ApiClient.currentUserEmail ?: "Membre"
         binding.tvCredits.text = "${ApiClient.currentUserCredits} crédit(s) restant(s)"
+        loadAccountInfo()
         profileManager.avatarUri?.let {
             loadAvatar(Uri.parse(it))
+        }
+    }
+
+    /** Crédits, date de création du compte, téléphone et type d'adhésion : rafraîchis depuis /users/me. */
+    private fun loadAccountInfo() {
+        lifecycleScope.launch {
+            try {
+                val user: fr.larmoirecommune.app.model.User =
+                    ApiClient.client.get(ApiClient.getUrl("users/me")).body()
+                ApiClient.currentUserCredits = user.credits
+                binding.tvCredits.text = "${user.credits} crédit(s) restant(s)"
+                binding.tvMemberType.text = when (user.typeAdhesion) {
+                    "solidaire" -> "Adhérent·e solidaire"
+                    "bienfaiteur" -> "Bienfaiteur·ice / Structure"
+                    "soutien" -> "Ateliers / Soutien"
+                    else -> "Adhérent·e"
+                }
+                user.createdAt?.takeIf { it.length >= 10 }?.let {
+                    val p = it.substring(0, 10).split("-")
+                    binding.tvMemberSince.text = "Compte créé le ${p[2]}/${p[1]}/${p[0]}"
+                    binding.tvMemberSince.visibility = View.VISIBLE
+                }
+                user.telephone?.takeIf { it.isNotBlank() }?.let {
+                    binding.tvPhone.text = "Téléphone : $it"
+                    binding.tvPhone.visibility = View.VISIBLE
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
@@ -212,13 +249,19 @@ class ProfileActivity : AppCompatActivity() {
             }
         }
 
-        // Politique de confidentialité
+        // Politique de confidentialité et cookies : lues dans l'application, sans navigateur
         with(binding.btnPrivacy) {
             optionIcon.setImageResource(R.drawable.ic_admin)
-            optionTitle.text = "Politique de confidentialité"
+            optionTitle.text = "🔒 Politique de confidentialité"
             root.setOnClickListener {
-                val url = "http://cdn.eu.yapla.com/company/CPYVzDnOZJ20l4SKRj8uyg1I5/asset/files/Politique%20de%20Protection%20des%20Donn%C3%A9es%20Personnelles.pdf"
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                startActivity(Intent(this@ProfileActivity, PrivacyPolicyActivity::class.java))
+            }
+        }
+        with(binding.btnCookies) {
+            optionIcon.setImageResource(R.drawable.ic_admin)
+            optionTitle.text = "🍪 Cookies et traceurs"
+            root.setOnClickListener {
+                startActivity(Intent(this@ProfileActivity, CookiePolicyActivity::class.java))
             }
         }
 
@@ -260,7 +303,16 @@ class ProfileActivity : AppCompatActivity() {
     private fun showChangePasswordDialog() {
         val sheet = BottomSheetDialog(this)
         val ui = DialogChangePasswordBinding.inflate(layoutInflater)
-        sheet.setContentView(ui.root)
+        // Contenu défilable + marge basse = hauteur du clavier : la feuille ne dépasse jamais l'écran
+        val scroll = NestedScrollView(this).apply { addView(ui.root) }
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            v.updatePadding(bottom = maxOf(ime, bars))
+            insets
+        }
+        sheet.setContentView(scroll)
+        sheet.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         sheet.behavior.skipCollapsed = true
 
@@ -307,8 +359,8 @@ class ProfileActivity : AppCompatActivity() {
         ui.inputConfirm.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) { submit(); true } else false
         }
+        // Pas de focus automatique : le clavier s'ouvre au toucher d'un champ, après l'animation de la feuille
         sheet.show()
-        ui.inputCurrent.requestFocus()
     }
 
     private fun logout() {

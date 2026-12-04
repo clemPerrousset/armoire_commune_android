@@ -19,6 +19,8 @@ class ReservationDetailActivity : AppCompatActivity() {
         binding = ActivityReservationDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        binding.header.screenTitle.text = "Ma réservation"
+        binding.header.btnBack.setOnClickListener { finish() }
         reservationId = intent.getIntExtra("RESERVATION_ID", -1)
         if (reservationId == -1) {
             Toast.makeText(this, "Réservation introuvable", Toast.LENGTH_SHORT).show()

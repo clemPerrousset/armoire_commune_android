@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <include
+        android:id="@+id/header"
+        layout="@layout/layout_header" />
+
+<ScrollView
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -36,9 +47,10 @@
                 android:textStyle="bold"/>
 
             <ImageView
+        android:contentDescription="QR code de l'objet"
                 android:id="@+id/btnQrCode"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="8dp"
                 android:src="@drawable/ic_qr_code"
                 android:padding="4dp"
@@ -46,9 +58,10 @@
                 app:tint="@color/mint_primary"/>
 
             <ImageView
+        android:contentDescription="Ajouter aux favoris"
                 android:id="@+id/btnFavorite"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_heart"
                 android:padding="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"/>
@@ -59,7 +72,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:textSize="12sp"
+            android:textSize="14sp"
             android:textColor="@color/mint_primary"
             android:background="@drawable/bg_pill_light"
             android:backgroundTint="@color/mint_light"
@@ -72,7 +85,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="italic"
             android:layout_marginTop="6dp"/>
 
@@ -106,7 +119,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/reserve_button"
+            android:minHeight="48dp"
             android:layout_marginTop="24dp"/>
 
     </LinearLayout>
 </ScrollView>
+</LinearLayout>

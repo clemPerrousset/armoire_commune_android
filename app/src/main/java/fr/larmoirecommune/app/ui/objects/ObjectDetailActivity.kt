@@ -39,6 +39,8 @@ class ObjectDetailActivity : AppCompatActivity() {
 
         objectId = intent.getIntExtra("OBJECT_ID", -1)
         if (objectId == -1) { finish(); return }
+        binding.header.screenTitle.text = "Objet"
+        binding.header.btnBack.setOnClickListener { finish() }
 
         viewModel.objectDetail.observe(this) { obj ->
             if (obj == null) return@observe
@@ -121,6 +123,7 @@ class ObjectDetailActivity : AppCompatActivity() {
             } else {
                 startActivity(Intent(this, ReservationActivity::class.java).apply {
                     putExtra("OBJECT_ID", objectId)
+                    putExtra("OBJECT_NAME", binding.detailName.text.toString())
                 })
             }
         }

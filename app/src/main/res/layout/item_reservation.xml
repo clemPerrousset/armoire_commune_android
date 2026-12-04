@@ -58,6 +58,19 @@
             app:layout_constraintTop_toBottomOf="@id/resDates"/>
 
         <TextView
+            android:id="@+id/resBorrower"
+            style="@style/TextAppearance.App.Body"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="2dp"
+            android:textIsSelectable="true"
+            android:visibility="gone"
+            app:layout_constraintStart_toEndOf="@id/icon"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/resLocation"/>
+
+        <TextView
             android:id="@+id/resStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -69,10 +82,10 @@
             android:paddingVertical="4dp"
             android:text="Confirmée"
             android:textColor="@color/mint_dark"
-            android:textSize="12sp"
+            android:textSize="14sp"
             android:textStyle="bold"
             app:layout_constraintStart_toEndOf="@id/icon"
-            app:layout_constraintTop_toBottomOf="@id/resLocation"/>
+            app:layout_constraintTop_toBottomOf="@id/resBorrower"/>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

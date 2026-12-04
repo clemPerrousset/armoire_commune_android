@@ -55,7 +55,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/go_to_signup"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="16dp"
+        android:minHeight="48dp"
+        android:gravity="center"
+        android:textSize="16sp"
+        android:textStyle="bold"
         android:textColor="@color/secondary"/>
 
 </LinearLayout>

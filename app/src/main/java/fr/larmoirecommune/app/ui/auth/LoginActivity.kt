@@ -40,8 +40,27 @@ class LoginActivity : AppCompatActivity() {
             viewModel.login(email, password)
         }
 
+        // Plus d'inscription dans l'application : l'adhésion se fait sur le site (Yapla)
         binding.goToSignup.setOnClickListener {
-            startActivity(Intent(this, SignupActivity::class.java))
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Pas de compte ?")
+                .setMessage(
+                    "Adhérez à l'association sur notre site, cela peut prendre plusieurs minutes " +
+                        "pour prendre en compte l'inscription."
+                )
+                .setPositiveButton("Adhérer sur le site") { _, _ ->
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ADHESION_URL)))
+                    } catch (e: Exception) {
+                        Toast.makeText(this, "Impossible d'ouvrir le site", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton("Annuler", null)
+                .show()
         }
+    }
+
+    private companion object {
+        const val ADHESION_URL = "https://l-armoire-commune.s2.yapla.com/fr/espace-membres"
     }
 }

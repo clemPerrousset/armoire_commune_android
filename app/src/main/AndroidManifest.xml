@@ -14,7 +14,6 @@
         <activity android:name=".ui.auth.LoginActivity" android:exported="false">
         </activity>
 
-        <activity android:name=".ui.auth.SignupActivity" />
         <activity android:name=".ui.home.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -50,6 +49,12 @@
         <activity android:name=".ui.admin.AdminDeleteMetaActivity" />
         <activity android:name=".ui.profile.FaqActivity" />
         <activity android:name=".ui.profile.CreditsActivity" />
+        <activity android:name=".ui.profile.PrivacyPolicyActivity" />
+        <activity android:name=".ui.profile.CookiePolicyActivity" />
+        <activity android:name=".ui.objects.ReservationRecapActivity" />
+        <activity android:name=".ui.admin.AdminEvenementsActivity" />
+        <activity android:name=".ui.admin.AdminCreateEvenementActivity" />
+        <activity android:name=".ui.admin.AdminDesinscriptionsActivity" />
         <activity android:name=".ui.admin.AdminPickEditActivity" />
         <activity android:name=".ui.admin.AdminCreateConsommableActivity" />
         <activity android:name=".ui.common.ImageViewerActivity" />

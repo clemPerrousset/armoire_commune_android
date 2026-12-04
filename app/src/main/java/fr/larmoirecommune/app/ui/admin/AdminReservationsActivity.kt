@@ -41,7 +41,7 @@ class AdminReservationsActivity : AppCompatActivity() {
             }
             .setNegativeButton("Fermer", null)
         if (next != null) {
-            builder.setMessage("Statut : ${ReservationStatus.label(reservation.status)}")
+            builder.setMessage("Statut : ${ReservationStatus.label(reservation.status)}" + borrowerText(reservation))
             builder.setPositiveButton("Passer à « ${ReservationStatus.label(next)} »") { _, _ ->
                 lifecycleScope.launch {
                     val ok = repository.avancerReservation(reservation.id ?: return@launch)
@@ -50,9 +50,15 @@ class AdminReservationsActivity : AppCompatActivity() {
                 }
             }
         } else {
-            builder.setMessage("Statut : ${ReservationStatus.label(reservation.status)}")
+            builder.setMessage("Statut : ${ReservationStatus.label(reservation.status)}" + borrowerText(reservation))
         }
         builder.show()
+    }
+
+    private fun borrowerText(reservation: Reservation): String {
+        val u = reservation.user ?: return ""
+        return "\n\nEmprunteur : ${u.displayName}\n${u.email}" +
+            (u.telephone?.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: "")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,6 +67,7 @@ class AdminReservationsActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.btnBack.setOnClickListener { finish() }
+        binding.btnRetraitsPdf.setOnClickListener { exportRetraitsPdf() }
 
         binding.reservationRecycler.layoutManager = LinearLayoutManager(this)
         binding.reservationRecycler.adapter = adapter
@@ -90,6 +97,32 @@ class AdminReservationsActivity : AppCompatActivity() {
                 chip.isChecked = true
                 activeFilter = status
                 loadReservations()
+            }
+        }
+    }
+
+    /** PDF récapitulatif des retraits : une page par lieu, à imprimer pour la permanence. */
+    private fun exportRetraitsPdf() {
+        binding.btnRetraitsPdf.isEnabled = false
+        lifecycleScope.launch {
+            val pdf = repository.downloadRetraitsPdf()
+            binding.btnRetraitsPdf.isEnabled = true
+            if (pdf == null) {
+                Toast.makeText(this@AdminReservationsActivity, "Impossible de générer le PDF", Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val dir = java.io.File(cacheDir, "reports").apply { mkdirs() }
+            val file = java.io.File(dir, "retraits.pdf")
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { file.writeBytes(pdf) }
+            val uri = androidx.core.content.FileProvider.getUriForFile(this@AdminReservationsActivity, "$packageName.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            try {
+                startActivity(Intent.createChooser(intent, "Ouvrir le PDF des retraits"))
+            } catch (e: Exception) {
+                Toast.makeText(this@AdminReservationsActivity, "Aucune application PDF trouvée", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -125,6 +158,17 @@ class AdminReservationAdapter(
         holder.binding.resDates.text = "Du ${formatDate(item.dateDebut)} au ${formatDate(item.dateFin)}"
         holder.binding.resLocation.text = item.lieu?.let { "À déposer : ${it.nom} — ${it.adresse}" }
             ?: "Lieu non précisé"
+        val borrower = item.user
+        if (borrower != null) {
+            holder.binding.resBorrower.text = buildString {
+                append("👤 ${borrower.displayName}")
+                if (borrower.displayName != borrower.email) append("\n✉ ${borrower.email}")
+                if (!borrower.telephone.isNullOrBlank()) append("\n☎ ${borrower.telephone}")
+            }
+            holder.binding.resBorrower.visibility = android.view.View.VISIBLE
+        } else {
+            holder.binding.resBorrower.visibility = android.view.View.GONE
+        }
         holder.binding.resStatus.text = statusLabel(item.status)
 
         holder.itemView.setOnClickListener { onItemClick(item) }

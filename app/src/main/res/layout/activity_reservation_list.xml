@@ -15,9 +15,13 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
+        android:layout_marginStart="-12dp"
+        android:contentDescription="Retour"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:padding="12dp"
             android:id="@+id/btnBack"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:src="@drawable/ic_arrow_back"
             app:tint="@color/text_primary"
             app:layout_constraintStart_toStartOf="parent"

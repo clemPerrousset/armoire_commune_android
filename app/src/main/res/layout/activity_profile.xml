@@ -16,9 +16,13 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
+        android:layout_marginStart="-12dp"
+        android:contentDescription="Retour"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:padding="12dp"
             android:id="@+id/btnBack"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:src="@drawable/ic_arrow_back"
             app:tint="@color/black"
             app:layout_constraintStart_toStartOf="parent"
@@ -150,10 +154,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Adhésion"
-                        android:textSize="12sp"
+                        android:textSize="14sp"
                         android:textColor="@color/mint_primary"/>
 
                     <TextView
+                        android:id="@+id/tvMemberType"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Adhérent Actif"
@@ -161,11 +166,29 @@
                         android:layout_marginTop="4dp"/>
 
                     <TextView
+                        android:id="@+id/tvMemberSince"
+                        style="@style/TextAppearance.App.Body"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textSize="14sp"
+                        android:visibility="gone"/>
+
+                    <TextView
+                        android:id="@+id/tvPhone"
+                        style="@style/TextAppearance.App.Body"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textSize="14sp"
+                        android:visibility="gone"/>
+
+                    <TextView
                         android:id="@+id/tvCredits"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="100 crédit(s) restant(s)"
-                        android:textSize="12sp"
+                        android:text="60 crédit(s) restant(s)"
+                        android:textSize="14sp"
                         android:textColor="@color/mint_primary"
                         android:textStyle="bold"
                         android:layout_marginTop="8dp"/>
@@ -176,7 +199,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="MON ACTIVITÉ"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_secondary"
                 android:layout_marginTop="24dp"
@@ -221,7 +244,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="AIDE ET INFORMATIONS"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_secondary"
                 android:layout_marginTop="24dp"
@@ -263,6 +286,14 @@
 
                     <include
                         android:id="@+id/btnPrivacy"
+                        layout="@layout/item_profile_option"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/background_page"/>
+
+                    <include
+                        android:id="@+id/btnCookies"
                         layout="@layout/item_profile_option"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content" />

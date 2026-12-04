@@ -19,7 +19,10 @@ data class User(
     val email: String,
     @SerialName("is_admin") val isAdmin: Boolean = false,
     @SerialName("is_point_relais") val isPointRelais: Boolean = false,
-    val credits: Int = 100,
+    val credits: Int = 60,
+    val telephone: String? = null,
+    @SerialName("type_adhesion") val typeAdhesion: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
     @SerialName("has_default_password") val hasDefaultPassword: Boolean = false
 )
 
@@ -284,7 +287,60 @@ data class Reservation(
     val lieuId: Int? = null,
 
     val objet: ObjetBrief? = null,
-    val lieu: LieuBrief? = null
+    val lieu: LieuBrief? = null,
+    // Emprunteur : renvoyé uniquement par les routes admin (/admin/reservations)
+    val user: UserBrief? = null
+)
+
+@Serializable
+data class UserBrief(
+    val id: Int? = null,
+    val prenom: String = "",
+    val nom: String = "",
+    val email: String = "",
+    val telephone: String? = null
+) {
+    /** « Prénom Nom », ou l'e-mail à défaut de nom. */
+    val displayName: String get() = "$prenom $nom".trim().ifBlank { email }
+}
+
+// --- ÉVÉNEMENTS ---
+
+@Serializable
+data class Evenement(
+    val id: Int,
+    val titre: String,
+    val description: String? = null,
+    val adresse: String? = null,
+    @SerialName("date_debut") val dateDebut: String,
+    val image: String? = null,
+    @SerialName("url_yapla") val urlYapla: String? = null,
+    val inscrit: Boolean = false
+)
+
+@Serializable
+data class EvenementRequest(
+    val titre: String,
+    val description: String? = null,
+    val adresse: String? = null,
+    @SerialName("date_debut") val dateDebut: String,
+    @SerialName("url_yapla") val urlYapla: String? = null
+)
+
+/** Inscription déclarée à un événement (désinscriptions à vérifier côté admin). */
+@Serializable
+data class EvenementInscrit(
+    @SerialName("inscription_id") val inscriptionId: Int,
+    @SerialName("evenement_id") val evenementId: Int,
+    @SerialName("evenement_titre") val evenementTitre: String,
+    @SerialName("evenement_date") val evenementDate: String,
+    @SerialName("user_id") val userId: Int,
+    val prenom: String = "",
+    val nom: String = "",
+    val email: String = "",
+    val telephone: String? = null,
+    val statut: String = "",
+    @SerialName("updated_at") val updatedAt: String = ""
 )
 
 // Semaine de congé admin : bloque tous les objets à la réservation.
@@ -328,13 +384,4 @@ data class CreateReservationRequest(
 @Serializable
 data class SetFermeturesRequest(
     val semaines: List<String>
-)
-
-@Serializable
-data class SignupRequest(
-    val nom: String,
-    val prenom: String,
-    val email: String,
-    @SerialName("password") val password: String,
-    @SerialName("association_id") val associationId: Int
 )

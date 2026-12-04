@@ -30,6 +30,8 @@ class ReservationActivity : AppCompatActivity() {
     private val viewModel: ReservationViewModel by viewModels()
     private var objectId: Int = -1
     private var selectedLieuId: Int = -1
+    private var selectedLieu: Lieu? = null
+    private var objectName: String = ""
     private var nbSemaines: Int = 1
     private var selectedThursday: Calendar = firstUpcomingThursday()
     private val thursdayChipRefs = mutableListOf<Pair<Chip, Calendar>>()
@@ -45,6 +47,9 @@ class ReservationActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         objectId = intent.getIntExtra("OBJECT_ID", -1)
+        objectName = intent.getStringExtra("OBJECT_NAME") ?: ""
+        binding.header.screenTitle.text = "Réserver"
+        binding.header.btnBack.setOnClickListener { finish() }
 
         setupMap()
         setupWeekSelector()
@@ -56,32 +61,48 @@ class ReservationActivity : AppCompatActivity() {
         viewModel.bookedRanges.observe(this) { _ -> buildThursdayChips() }
         viewModel.loadReservationsForObjet(objectId)
 
-        viewModel.reservationResult.observe(this) { error ->
-            if (error == null) {
-                Toast.makeText(this, "Réservation confirmée !", Toast.LENGTH_LONG).show()
-                finish()
-            } else {
-                binding.confirmButton.isEnabled = true
-                Toast.makeText(this, "Erreur : $error", Toast.LENGTH_LONG).show()
-            }
-        }
-
+        binding.confirmButton.text = "Voir le récapitulatif"
         binding.confirmButton.setOnClickListener {
-            if (selectedLieuId == -1) {
+            val lieu = selectedLieu
+            if (selectedLieuId == -1 || lieu == null) {
                 Toast.makeText(this, "Sélectionnez un point de retrait sur la carte", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            // Empêche les envois multiples si l'utilisateur tape plusieurs fois
-            // avant la réponse du serveur (voir ObjectRepository.createReservation).
-            binding.confirmButton.isEnabled = false
             val dateStr = String.format(
                 "%04d-%02d-%02dT10:00:00",
                 selectedThursday.get(Calendar.YEAR),
                 selectedThursday.get(Calendar.MONTH) + 1,
                 selectedThursday.get(Calendar.DAY_OF_MONTH)
             )
-            viewModel.createReservation(objectId, selectedLieuId, dateStr, nbSemaines)
+            startActivityForResult(
+                Intent(this, ReservationRecapActivity::class.java)
+                    .putExtra("OBJECT_ID", objectId)
+                    .putExtra("OBJECT_NAME", objectName)
+                    .putExtra("LIEU_ID", selectedLieuId)
+                    .putExtra("LIEU_NOM", lieu.nom)
+                    .putExtra("LIEU_ADRESSE", lieu.adresse)
+                    .putExtra("LIEU_HORAIRES", formatHoraires(lieu.description))
+                    .putExtra("DATE", dateStr)
+                    .putExtra("DATE_DEBUT", fr.larmoirecommune.app.utils.BookingCalendar.format(selectedThursday))
+                    .putExtra("DATE_FIN", endDateString())
+                    .putExtra("NB_SEMAINES", nbSemaines)
+                    .putExtra("CLOSED_WEEKS", closedWeeksInRange()),
+                REQUEST_RECAP
+            )
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_RECAP && resultCode == RESULT_OK) finish()
+    }
+
+    private fun endDateString(): String {
+        val endCal = selectedThursday.clone() as Calendar
+        endCal.add(Calendar.DAY_OF_YEAR, 6 + 7 * (nbSemaines - 1))
+        return fr.larmoirecommune.app.utils.BookingCalendar.format(endCal)
     }
 
     private fun buildThursdayChips() {
@@ -192,6 +213,20 @@ class ReservationActivity : AppCompatActivity() {
     private fun setupMap() {
         binding.map.useIgnStyle()
         binding.map.setMultiTouchControls(true)
+        // Supprime les deux boutons +/- blancs d'OSMDroid affichés sous la carte
+        binding.map.zoomController.setVisibility(
+            org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER
+        )
+        // La carte est dans un ScrollView : on la laisse capter ses propres gestes
+        binding.map.setOnTouchListener { v, event ->
+            when (event.action) {
+                android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE ->
+                    v.parent.requestDisallowInterceptTouchEvent(true)
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                    v.parent.requestDisallowInterceptTouchEvent(false)
+            }
+            false
+        }
         binding.map.controller.setZoom(13.0)
         binding.map.controller.setCenter(GeoPoint(47.3220, 5.0415))
     }
@@ -284,6 +319,7 @@ class ReservationActivity : AppCompatActivity() {
             marker.title = lieu.nom
             marker.setOnMarkerClickListener { m, _ ->
                 lieu.id?.let { id -> selectedLieuId = id }
+                selectedLieu = lieu
                 showLieuInfo(lieu)
                 true
             }
@@ -305,12 +341,9 @@ class ReservationActivity : AppCompatActivity() {
     override fun onPause() { super.onPause(); binding.map.onPause() }
 
     companion object {
-        fun firstUpcomingThursday(): Calendar {
-            val cal = Calendar.getInstance()
-            while (cal.get(Calendar.DAY_OF_WEEK) != Calendar.THURSDAY) {
-                cal.add(Calendar.DAY_OF_YEAR, 1)
-            }
-            return cal
-        }
+        private const val REQUEST_RECAP = 4201
+        /** Premier jeudi réservable : tient compte de la clôture du mercredi 16h. */
+        fun firstUpcomingThursday(): Calendar =
+            fr.larmoirecommune.app.utils.BookingCalendar.firstBookableThursday()
     }
 }

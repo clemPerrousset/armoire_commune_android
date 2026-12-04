@@ -12,9 +12,11 @@
         app:zxing_use_texture_view="true" />
 
     <ImageView
+        android:layout_marginStart="-12dp"
+        android:contentDescription="Retour"
         android:id="@+id/btnBack"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_margin="16dp"
         android:padding="8dp"
         android:src="@drawable/ic_arrow_back"

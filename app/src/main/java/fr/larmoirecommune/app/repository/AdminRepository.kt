@@ -193,6 +193,87 @@ class AdminRepository {
         }
     }
 
+    // --- PDF des retraits (réservations « en préparation », une page par lieu) ---
+
+    suspend fun downloadRetraitsPdf(): ByteArray? {
+        return try {
+            val response = ApiClient.client.get(ApiClient.getUrl("/admin/reservations/retraits.pdf"))
+            if (response.status.value in 200..299) response.body<ByteArray>() else null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    // --- ÉVÉNEMENTS ---
+
+    suspend fun getEvenements(): List<fr.larmoirecommune.app.model.Evenement> {
+        return try {
+            ApiClient.client.get(ApiClient.getUrl("/admin/evenements")).body()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
+    suspend fun createEvenement(request: fr.larmoirecommune.app.model.EvenementRequest): fr.larmoirecommune.app.model.Evenement? {
+        return try {
+            val response = ApiClient.client.post(ApiClient.getUrl("/admin/evenements")) {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            if (response.status.value in 200..299) response.body() else null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    suspend fun updateEvenement(id: Int, request: fr.larmoirecommune.app.model.EvenementRequest): Boolean {
+        return try {
+            val response = ApiClient.client.put(ApiClient.getUrl("/admin/evenements/$id")) {
+                contentType(ContentType.Application.Json)
+                setBody(request)
+            }
+            response.status.value in 200..299
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    suspend fun deleteEvenement(id: Int): Boolean {
+        return try {
+            ApiClient.client.delete(ApiClient.getUrl("/admin/evenements/$id")).status.value in 200..299
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    suspend fun uploadEvenementImage(id: Int, imageBytes: ByteArray, mimeType: String): Boolean =
+        uploadImage("/admin/evenements/$id/image", imageBytes, mimeType)
+
+    /** Désinscriptions déclarées par les adhérents, à vérifier (remboursement manuel via Yapla). */
+    suspend fun getDesinscriptions(): List<fr.larmoirecommune.app.model.EvenementInscrit> {
+        return try {
+            ApiClient.client.get(ApiClient.getUrl("/admin/evenements/desinscriptions")).body()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
+    suspend fun traiterDesinscription(inscriptionId: Int): Boolean {
+        return try {
+            ApiClient.client.post(ApiClient.getUrl("/admin/evenements/desinscriptions/$inscriptionId/traiter"))
+                .status.value in 200..299
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
     suspend fun uploadConsommableImage(consommableId: Int, imageBytes: ByteArray, mimeType: String): Boolean =
         uploadImage("/admin_meta/consommables/$consommableId/image", imageBytes, mimeType)
 
