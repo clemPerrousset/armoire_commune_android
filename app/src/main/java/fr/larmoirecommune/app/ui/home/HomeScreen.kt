@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -70,9 +71,6 @@ fun HomeScreen(
     items: List<DashboardItem>,
     showPasswordReminder: Boolean = false,
     onPasswordReminderClick: () -> Unit = {},
-    events: List<Evenement> = emptyList(),
-    onEventOpenYapla: (String) -> Unit = {},
-    onEventToggle: (Evenement) -> Unit = {},
     onSearchClick: () -> Unit
 ) {
     Box(
@@ -105,11 +103,6 @@ fun HomeScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) { PasswordReminder(onPasswordReminderClick) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) { SearchBar(onSearchClick) }
-            events.forEach { ev ->
-                item(span = { GridItemSpan(maxLineSpan) }, key = "event-${ev.id}") {
-                    EventCard(ev, onEventOpenYapla, onEventToggle)
-                }
-            }
             // Turquoise, jaune, vert en alternance ; rouge réservé aux éléments d'alerte
             val palette = listOf(Tone.TEAL, Tone.YELLOW, Tone.GREEN)
             val tones = items.runningFold(0) { n, it -> if (it.alert) n else n + 1 }
@@ -229,11 +222,12 @@ internal fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (
                 update = { it.load(ApiClient.getUrl(ev.image)) { crossfade(true) } },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    .height(170.dp)
+                    .clipToBounds()
             )
         }
-        Column(Modifier.padding(16.dp)) {
-            Text("🎟️ Événement", color = Grey, fontSize = 14.sp)
+        // Texte dans un cadre blanc sous la photo (jamais écrit sur l'image)
+        Column(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
             Text(
                 text = ev.titre,
                 color = Teal,
@@ -242,7 +236,7 @@ internal fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (
                 modifier = Modifier.padding(top = 2.dp)
             )
             Text(
-                text = "📅 " + EventFormat.dateTime(ev.dateDebut),
+                text = "📅 " + EventFormat.range(ev.dateDebut, ev.dateFin),
                 color = Color(0xFF1F2937),
                 fontSize = 15.sp,
                 modifier = Modifier.padding(top = 6.dp)

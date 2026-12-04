@@ -88,6 +88,15 @@
                     android:text="Choisir l'heure" />
             </LinearLayout>
 
+            <Button
+                android:id="@+id/btnEndTime"
+                style="@style/Widget.App.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="Heure de fin (optionnel)" />
+
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.App.TextInputLayout"
                 android:layout_width="match_parent"

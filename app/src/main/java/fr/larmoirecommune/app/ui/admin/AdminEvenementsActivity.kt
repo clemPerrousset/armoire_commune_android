@@ -109,6 +109,13 @@ class EvenementAdminAdapter(
 
 /** Mise en forme française des dates ISO renvoyées par l'API. */
 object EventFormat {
+    /** « 18/12/2026 de 16h00 à 18h00 » (ou « à 16h00 » sans heure de fin). */
+    fun range(debut: String, fin: String?): String {
+        val base = dateTime(debut)
+        val heureFin = fin?.split("T")?.getOrNull(1)?.take(5)?.replace(":", "h") ?: return base
+        return base.replace(" à ", " de ") + " à " + heureFin
+    }
+
     fun dateTime(iso: String): String = try {
         val parts = iso.split("T")
         val p = parts[0].split("-")

@@ -320,6 +320,7 @@ data class Evenement(
     val description: String? = null,
     val adresse: String? = null,
     @SerialName("date_debut") val dateDebut: String,
+    @SerialName("date_fin") val dateFin: String? = null,
     val image: String? = null,
     @SerialName("url_yapla") val urlYapla: String? = null,
     val inscrit: Boolean = false
@@ -331,6 +332,7 @@ data class EvenementRequest(
     val description: String? = null,
     val adresse: String? = null,
     @SerialName("date_debut") val dateDebut: String,
+    @SerialName("date_fin") val dateFin: String? = null,
     @SerialName("url_yapla") val urlYapla: String? = null
 )
 

@@ -84,14 +84,46 @@ class EvenementsActivity : ComponentActivity() {
             val ok = if (ev.inscrit) repo.seDesinscrire(ev.id) else repo.sInscrire(ev.id)
             if (ok) {
                 events = events.map { if (it.id == ev.id) it.copy(inscrit = !ev.inscrit) else it }
-                Toast.makeText(
-                    this@EvenementsActivity,
-                    if (ev.inscrit) "Désinscription enregistrée (pensez aussi à vous désinscrire sur Yapla)" else "Inscription enregistrée",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (ev.inscrit) {
+                    Toast.makeText(this@EvenementsActivity, "Désinscription enregistrée (pensez aussi à vous désinscrire sur Yapla)", Toast.LENGTH_LONG).show()
+                } else {
+                    offerCalendar(ev)
+                }
             } else {
                 Toast.makeText(this@EvenementsActivity, "Action impossible", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** Propose d'ajouter l'événement à l'agenda du téléphone. */
+    private fun offerCalendar(ev: Evenement) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Inscription enregistrée")
+            .setMessage("Voulez-vous ajouter « ${ev.titre} » à votre agenda ?")
+            .setNegativeButton("Non merci", null)
+            .setPositiveButton("Ajouter à l'agenda") { _, _ ->
+                val start = try {
+                    java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.FRANCE).parse(ev.dateDebut)?.time
+                } catch (e: Exception) { null }
+                val end = try {
+                    ev.dateFin?.let { java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.FRANCE).parse(it)?.time }
+                } catch (e: Exception) { null }
+                val intent = Intent(Intent.ACTION_INSERT).apply {
+                    data = android.provider.CalendarContract.Events.CONTENT_URI
+                    putExtra(android.provider.CalendarContract.Events.TITLE, ev.titre)
+                    putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, ev.adresse.orEmpty())
+                    putExtra(android.provider.CalendarContract.Events.DESCRIPTION, ev.description.orEmpty())
+                    if (start != null) {
+                        putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                        putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, end ?: (start + 2 * 60 * 60 * 1000L))
+                    }
+                }
+                try {
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    Toast.makeText(this@EvenementsActivity, "Aucune application agenda trouvée", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
     }
 }

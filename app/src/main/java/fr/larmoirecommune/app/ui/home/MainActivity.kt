@@ -11,9 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fr.larmoirecommune.app.R
-import fr.larmoirecommune.app.model.Evenement
 import fr.larmoirecommune.app.model.User
-import fr.larmoirecommune.app.repository.EvenementRepository
 import fr.larmoirecommune.app.ui.admin.AdminCreateEvenementActivity
 import fr.larmoirecommune.app.ui.admin.AdminDesinscriptionsActivity
 import fr.larmoirecommune.app.ui.admin.AdminEvenementsActivity
@@ -59,7 +57,6 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private var dashboardItems by mutableStateOf<List<DashboardItem>>(emptyList())
-    private var events by mutableStateOf<List<Evenement>>(emptyList())
     private var showPasswordReminder by mutableStateOf(false)
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -127,15 +124,6 @@ class MainActivity : AppCompatActivity() {
                 items = dashboardItems,
                 showPasswordReminder = showPasswordReminder,
                 onPasswordReminderClick = { startActivity(Intent(this, ProfileActivity::class.java)) },
-                events = events,
-                onEventOpenYapla = { url ->
-                    try {
-                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
-                    } catch (e: Exception) {
-                        Toast.makeText(this, "Impossible d'ouvrir le lien", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                onEventToggle = { toggleEvent(it) }
             ) {
                 startActivity(Intent(this, ObjectListActivity::class.java))
             }
@@ -187,7 +175,6 @@ class MainActivity : AppCompatActivity() {
             } finally {
                 // 3. Construction du menu (que l'appel ait réussi ou échoué)
                 setupDashboardItems()
-                loadEvents()
             }
         }
     }
@@ -207,73 +194,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-
-    /** « Je suis inscrit » / « Me désinscrire » : demande confirmation puis appelle l'API. */
-    private fun toggleEvent(ev: Evenement) {
-        if (ApiClient.token == null) {
-            startActivity(Intent(this, LoginActivity::class.java))
-            return
-        }
-        if (!ev.inscrit) {
-            lifecycleScope.launch {
-                if (EvenementRepository().sInscrire(ev.id)) {
-                    events = events.map { if (it.id == ev.id) it.copy(inscrit = true) else it }
-                    offerCalendar(ev)
-                } else {
-                    Toast.makeText(this@MainActivity, "Impossible d'enregistrer votre inscription", Toast.LENGTH_LONG).show()
-                }
-            }
-        } else {
-            androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Me désinscrire ?")
-                .setMessage("Votre désinscription sera vérifiée par l'équipe. Le remboursement éventuel est traité manuellement. Pensez aussi à vous désinscrire sur Yapla.")
-                .setNegativeButton("Annuler", null)
-                .setPositiveButton("Me désinscrire") { _, _ ->
-                    lifecycleScope.launch {
-                        if (EvenementRepository().seDesinscrire(ev.id)) {
-                            events = events.map { if (it.id == ev.id) it.copy(inscrit = false) else it }
-                            Toast.makeText(this@MainActivity, "Désinscription enregistrée", Toast.LENGTH_LONG).show()
-                        } else {
-                            Toast.makeText(this@MainActivity, "Impossible de vous désinscrire", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-                .show()
-        }
-    }
-
-    /** Propose d'ajouter l'événement à l'agenda du téléphone. */
-    private fun offerCalendar(ev: Evenement) {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Inscription enregistrée")
-            .setMessage("Voulez-vous ajouter « ${ev.titre} » à votre agenda ?")
-            .setNegativeButton("Non merci", null)
-            .setPositiveButton("Ajouter à l'agenda") { _, _ ->
-                val start = try {
-                    java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.FRANCE).parse(ev.dateDebut)?.time
-                } catch (e: Exception) { null }
-                val intent = Intent(Intent.ACTION_INSERT).apply {
-                    data = android.provider.CalendarContract.Events.CONTENT_URI
-                    putExtra(android.provider.CalendarContract.Events.TITLE, ev.titre)
-                    putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, ev.adresse.orEmpty())
-                    putExtra(android.provider.CalendarContract.Events.DESCRIPTION, ev.description.orEmpty())
-                    if (start != null) {
-                        putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
-                        putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + 2 * 60 * 60 * 1000L)
-                    }
-                }
-                try {
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Toast.makeText(this, "Aucune application agenda trouvée", Toast.LENGTH_LONG).show()
-                }
-            }
-            .show()
-    }
-
-    private fun loadEvents() {
-        lifecycleScope.launch { events = EvenementRepository().getEvenements() }
-    }
 
     private fun setupDashboardItems() {
         // Liste des éléments accessibles à tous
