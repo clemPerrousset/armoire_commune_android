@@ -47,6 +47,7 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProfileBinding
     private lateinit var profileManager: ProfileManager
     private var tempCameraUri: Uri? = null
+    private var serverHasName = false
 
     private val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         uri?.let {
@@ -83,7 +84,8 @@ class ProfileActivity : AppCompatActivity() {
     }
 
     private fun loadProfileData() {
-        binding.profileName.text = profileManager.userName ?: "Entrez votre nom"
+        // Le nom du serveur remplace cette valeur dès que /users/me répond (voir loadAccountInfo)
+        binding.profileName.text = profileManager.userName ?: "Chargement…"
         binding.profileEmail.text = ApiClient.currentUserEmail ?: "Membre"
         binding.tvCredits.text = "Crédits : chargement…"
         profileManager.avatarUri?.let {
@@ -101,12 +103,11 @@ class ProfileActivity : AppCompatActivity() {
                     return@launch
                 }
                 binding.tvCredits.text = "${user.credits} crédit(s) restant(s)"
-                // Prénom et nom enregistrés à l'adhésion : ils priment sur la valeur locale du téléphone
+                // Le nom du serveur prime toujours et n'est jamais recopié en local ;
+                // le nom saisi à la main ne sert que si le compte n'en a pas
                 val fullName = "${user.prenom} ${user.nom}".trim()
-                if (fullName.isNotBlank()) {
-                    profileManager.userName = fullName
-                    binding.profileName.text = fullName
-                }
+                serverHasName = fullName.isNotBlank()
+                binding.profileName.text = fullName.ifBlank { profileManager.userName ?: "Touchez pour saisir votre nom" }
                 binding.tvMemberType.text = when (user.typeAdhesion) {
                     "solidaire" -> "Adhérent·e solidaire"
                     "bienfaiteur" -> "Bienfaiteur·ice / Structure"
@@ -169,7 +170,11 @@ class ProfileActivity : AppCompatActivity() {
         }
 
         binding.nameContainer.setOnClickListener {
-            showNameEditDialog()
+            if (serverHasName) {
+                Snackbar.make(binding.root, "Votre nom est celui de votre adhésion (contactez l'association pour le modifier)", Snackbar.LENGTH_LONG).show()
+            } else {
+                showNameEditDialog()
+            }
         }
     }
 
