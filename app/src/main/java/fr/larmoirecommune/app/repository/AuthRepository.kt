@@ -25,6 +25,7 @@ class AuthRepository {
                 }
             ).body()
 
+            ApiClient.clearSession()  // aucun reste du compte précédent
             ApiClient.setTokenAndParse(response.accessToken)
             true
         } catch (e: Exception) {

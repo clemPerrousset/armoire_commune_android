@@ -25,6 +25,16 @@ object ApiClient {
     var currentUserCredits: Int = 60
     var currentUserHasDefaultPassword: Boolean = false
 
+    /** Déconnexion : oublie le jeton et toutes les caractéristiques du compte (admin, point relais, crédits...). */
+    fun clearSession() {
+        token = null
+        currentUserIsAdmin = false
+        currentUserIsPointRelais = false
+        currentUserEmail = null
+        currentUserCredits = 60
+        currentUserHasDefaultPassword = false
+    }
+
     // Client pour les requêtes authentifiées (avec Bearer token)
     val client = HttpClient(OkHttp) {
         install(ContentNegotiation) {

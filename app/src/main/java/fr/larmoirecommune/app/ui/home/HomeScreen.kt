@@ -208,7 +208,7 @@ private fun DashboardCard(item: DashboardItem, tone: Tone) {
 }
 
 @Composable
-private fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (Evenement) -> Unit) {
+internal fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (Evenement) -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier
@@ -233,7 +233,7 @@ private fun EventCard(ev: Evenement, onOpenYapla: (String) -> Unit, onToggle: (E
             )
         }
         Column(Modifier.padding(16.dp)) {
-            Text("🎟️ Prochain événement", color = Grey, fontSize = 14.sp)
+            Text("🎟️ Événement", color = Grey, fontSize = 14.sp)
             Text(
                 text = ev.titre,
                 color = Teal,

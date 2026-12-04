@@ -29,6 +29,7 @@
         <activity android:name=".ui.admin.AdminCreateLieuActivity" />
         <activity android:name=".ui.admin.AdminReservationsActivity" />
         <activity android:name=".ui.profile.ProfileActivity" />
+        <activity android:name=".ui.home.EvenementsActivity" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

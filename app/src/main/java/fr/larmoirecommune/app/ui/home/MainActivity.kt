@@ -155,10 +155,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 if (ApiClient.token == null) {
-                    ApiClient.currentUserIsAdmin = false
-                    ApiClient.currentUserIsPointRelais = false
-                    ApiClient.currentUserEmail = null
-                    ApiClient.currentUserHasDefaultPassword = false
+                    ApiClient.clearSession()
                     showPasswordReminder = false
                     setupDashboardItems()
                     return@launch
@@ -288,6 +285,9 @@ class MainActivity : AppCompatActivity() {
             DashboardItem(getString(R.string.menu_library), R.drawable.ic_objects) {
                 startActivity(Intent(this, ObjectListActivity::class.java))
             },
+            DashboardItem("Événements", R.drawable.ic_event) {
+                startActivity(Intent(this, EvenementsActivity::class.java))
+            },
             DashboardItem(getString(R.string.menu_my_reservations), R.drawable.ic_reservations) {
                 if (ApiClient.token == null) {
                     val loginIntent = Intent(this, LoginActivity::class.java)
@@ -349,7 +349,7 @@ class MainActivity : AppCompatActivity() {
             items.add(DashboardItem(getString(R.string.menu_admin_reservations), R.drawable.ic_list) {
                 startActivity(Intent(this, AdminReservationsActivity::class.java))
             })
-            items.add(DashboardItem("Événements", R.drawable.ic_event) {
+            items.add(DashboardItem("Gérer les événements", R.drawable.ic_event) {
                 startActivity(Intent(this, AdminEvenementsActivity::class.java))
             })
             items.add(DashboardItem("Créer un événement", R.drawable.ic_add_box) {

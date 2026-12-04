@@ -381,10 +381,7 @@ class ProfileActivity : AppCompatActivity() {
     }
 
     private fun logout() {
-        ApiClient.currentUserHasDefaultPassword = false
-        ApiClient.token = null
-        ApiClient.currentUserIsAdmin = false
-        ApiClient.currentUserEmail = null
+        ApiClient.clearSession()
 
         val intent = Intent(this, MainActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
