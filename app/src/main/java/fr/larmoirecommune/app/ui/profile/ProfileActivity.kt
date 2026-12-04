@@ -99,7 +99,7 @@ class ProfileActivity : AppCompatActivity() {
             try {
                 val user = UserRepository().refreshMe()
                 if (user == null) {
-                    binding.tvCredits.text = "Crédits indisponibles (pas de connexion)"
+                    binding.tvCredits.text = "Crédits indisponibles (${UserRepository.lastRefreshError})"
                     return@launch
                 }
                 binding.tvCredits.text = "${user.credits} crédit(s) restant(s)"

@@ -16,6 +16,10 @@ import io.ktor.http.isSuccess
 import fr.larmoirecommune.app.model.PasswordChangeRequest
 
 class UserRepository {
+    companion object {
+        /** Cause du dernier échec de refreshMe (code HTTP ou type d'exception), pour un message précis. */
+        var lastRefreshError: String = ""
+    }
 
     /**
      * Relit le profil sur le serveur (GET /users/me) et met à jour le cache en mémoire.
@@ -25,12 +29,16 @@ class UserRepository {
     suspend fun refreshMe(): fr.larmoirecommune.app.model.User? {
         return try {
             val response = ApiClient.client.get(ApiClient.getUrl("/users/me"))
-            if (response.status.value !in 200..299) return null
+            if (response.status.value !in 200..299) {
+                lastRefreshError = "erreur ${response.status.value}"
+                return null
+            }
             val user: fr.larmoirecommune.app.model.User = response.body()
             ApiClient.currentUserCredits = user.credits
             user
         } catch (e: Exception) {
             e.printStackTrace()
+            lastRefreshError = e::class.simpleName ?: "erreur"
             null
         }
     }
