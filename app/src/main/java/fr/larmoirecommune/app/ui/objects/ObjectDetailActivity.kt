@@ -117,6 +117,11 @@ class ObjectDetailActivity : AppCompatActivity() {
 
         loadReservationCalendar()
 
+        // Point relais (non admin) : catalogue en lecture seule, pas de réservation
+        if (ApiClient.currentUserIsPointRelais && !ApiClient.currentUserIsAdmin) {
+            binding.reserveButton.visibility = View.GONE
+        }
+
         binding.reserveButton.setOnClickListener {
             if (ApiClient.token == null) {
                 val loginIntent = Intent(this, LoginActivity::class.java)

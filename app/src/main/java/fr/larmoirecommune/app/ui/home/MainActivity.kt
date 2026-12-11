@@ -246,6 +246,34 @@ class MainActivity : AppCompatActivity() {
             }
         } else null
 
+        // Point relais (non admin) : home réduite, centrée sur son lieu
+        if (ApiClient.currentUserIsPointRelais && !ApiClient.currentUserIsAdmin) {
+            dashboardSections = listOf(
+                DashboardSection(
+                    title = "📍 Mon point relais",
+                    items = listOf(
+                        DashboardItem("Réservations du lieu", R.drawable.ic_list) {
+                            startActivity(Intent(this, AdminReservationsActivity::class.java).putExtra("POINT_RELAIS_MODE", true))
+                        },
+                        DashboardItem(getString(R.string.menu_library), R.drawable.ic_objects) {
+                            startActivity(Intent(this, ObjectListActivity::class.java))
+                        },
+                        DashboardItem("Événements du lieu", R.drawable.ic_event) {
+                            startActivity(Intent(this, EvenementsActivity::class.java).putExtra("POINT_RELAIS_MODE", true))
+                        },
+                        DashboardItem(getString(R.string.menu_profile), R.drawable.ic_profile) {
+                            if (ApiClient.token == null) {
+                                startActivity(Intent(this, LoginActivity::class.java))
+                            } else {
+                                startActivity(Intent(this, ProfileActivity::class.java))
+                            }
+                        }
+                    )
+                )
+            )
+            return
+        }
+
         // Non-admin : la vue adhérent classique, inchangée (couleurs en alternance)
         if (!ApiClient.currentUserIsAdmin) {
             dashboardSections = listOf(DashboardSection(title = null, items = items))

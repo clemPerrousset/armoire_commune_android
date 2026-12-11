@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 class EvenementsActivity : ComponentActivity() {
     private var events by mutableStateOf<List<Evenement>>(emptyList())
     private var loaded by mutableStateOf(false)
+    // Point relais : seuls les événements rattachés à son lieu
+    private val pointRelaisMode by lazy { intent.getBooleanExtra("POINT_RELAIS_MODE", false) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -40,12 +42,12 @@ class EvenementsActivity : ComponentActivity() {
         setContent {
             Column(Modifier.fillMaxSize().background(Color.White).systemBarsPadding()) {
                 Text(
-                    "Événements", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF066372),
+                    if (pointRelaisMode) "Événements du lieu" else "Événements", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color(0xFF066372),
                     modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp)
                 )
                 if (loaded && events.isEmpty()) {
                     Text(
-                        "Aucun événement à venir pour le moment.", fontSize = 16.sp, color = Color(0xFF6B7280),
+                        if (pointRelaisMode) "Aucun événement à venir dans votre lieu." else "Aucun événement à venir pour le moment.", fontSize = 16.sp, color = Color(0xFF6B7280),
                         modifier = Modifier.padding(20.dp)
                     )
                 }
@@ -67,7 +69,7 @@ class EvenementsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch {
-            events = EvenementRepository().getEvenements()
+            events = if (pointRelaisMode) EvenementRepository().getEvenementsPointRelais() else EvenementRepository().getEvenements()
             loaded = true
         }
     }

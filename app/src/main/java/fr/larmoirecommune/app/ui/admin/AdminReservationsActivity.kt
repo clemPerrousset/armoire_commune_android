@@ -22,6 +22,8 @@ class AdminReservationsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAdminReservationsBinding
     private val repository = AdminRepository()
     private var activeFilter: String? = null
+    // Point relais : réservations de ses lieux, en lecture seule (le statut avance via le scanner)
+    private val pointRelaisMode by lazy { intent.getBooleanExtra("POINT_RELAIS_MODE", false) }
 
     private val nextStatus = mapOf(
         "en_preparation" to "mis_a_disposition",
@@ -40,7 +42,7 @@ class AdminReservationsActivity : AppCompatActivity() {
                 })
             }
             .setNegativeButton("Fermer", null)
-        if (next != null) {
+        if (next != null && !pointRelaisMode) {
             builder.setMessage("Statut : ${ReservationStatus.label(reservation.status)}" + borrowerText(reservation))
             builder.setPositiveButton("Passer à « ${ReservationStatus.label(next)} »") { _, _ ->
                 lifecycleScope.launch {
@@ -85,6 +87,11 @@ class AdminReservationsActivity : AppCompatActivity() {
 
         binding.btnBack.setOnClickListener { finish() }
         binding.btnRetraitsPdf.setOnClickListener { exportRetraitsPdf() }
+        if (pointRelaisMode) {
+            binding.headerTitle.text = "Réservations du lieu"
+            binding.btnRetraitsPdf.visibility = android.view.View.GONE
+            adapter.onArchive = null
+        }
 
         binding.reservationRecycler.layoutManager = LinearLayoutManager(this)
         binding.reservationRecycler.adapter = adapter
@@ -146,8 +153,12 @@ class AdminReservationsActivity : AppCompatActivity() {
 
     private fun loadReservations() {
         lifecycleScope.launch {
-            val list = repository.getAllReservations(activeFilter)
+            val list = if (pointRelaisMode) repository.getPointRelaisReservations(activeFilter)
+                       else repository.getAllReservations(activeFilter)
             adapter.submitList(list)
+            if (pointRelaisMode && list.isEmpty()) {
+                Toast.makeText(this@AdminReservationsActivity, "Aucune réservation pour votre lieu", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }
