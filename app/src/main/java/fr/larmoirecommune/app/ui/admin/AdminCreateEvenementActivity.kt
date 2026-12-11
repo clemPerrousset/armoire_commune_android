@@ -55,7 +55,6 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
         binding.btnTime.setOnClickListener { pickTime() }
         binding.btnEndTime.setOnClickListener { pickEndTime() }
         binding.btnPickLieu.setOnClickListener { pickLieu() }
-        binding.btnPickLieuRattache.setOnClickListener { pickLieuRattache() }
         binding.saveButton.setOnClickListener { save() }
         refreshDateButtons()
 
@@ -82,7 +81,7 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
             selectedLieuId = ev.lieuId
             ev.lieuId?.let { id ->
                 val nom = ObjectRepository().getLieux().firstOrNull { it.id == id }?.nom
-                if (nom != null) binding.btnPickLieuRattache.text = "Lieu rattaché : $nom"
+                if (nom != null) binding.btnPickLieu.text = "📍 Lieu : $nom"
             }
             try {
                 val parts = ev.dateDebut.split("T")
@@ -139,38 +138,29 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
         picker.show(supportFragmentManager, "endtime")
     }
 
-    /** Réutilise les lieux déjà créés (points de retrait) pour renseigner l'adresse. */
+    /**
+     * Choisit parmi les lieux déjà créés : renseigne l'adresse ET rattache l'événement au lieu
+     * (le point relais de ce lieu le verra). « Aucun » détache : l'événement se tient ailleurs.
+     */
     private fun pickLieu() {
         lifecycleScope.launch {
-            val lieux = ObjectRepository().getLieux()
+            val lieux = ObjectRepository().getLieux().filter { it.id != null }
             if (lieux.isEmpty()) {
                 Toast.makeText(this@AdminCreateEvenementActivity, "Aucun lieu enregistré", Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            AlertDialog.Builder(this@AdminCreateEvenementActivity)
-                .setTitle("Choisir un lieu")
-                .setItems(lieux.map { it.nom }.toTypedArray()) { _, i ->
-                    binding.evAdresse.setText("${lieux[i].nom}, ${lieux[i].adresse}")
-                }
-                .setNegativeButton("Fermer", null)
-                .show()
-        }
-    }
-
-    /** Rattache l'événement à un lieu (ou à aucun) : seul le point relais de ce lieu le verra. */
-    private fun pickLieuRattache() {
-        lifecycleScope.launch {
-            val lieux = ObjectRepository().getLieux().filter { it.id != null }
             val noms = (listOf("Aucun (autre adresse)") + lieux.map { it.nom }).toTypedArray()
             AlertDialog.Builder(this@AdminCreateEvenementActivity)
-                .setTitle("Lieu rattaché")
+                .setTitle("Choisir un lieu")
                 .setItems(noms) { _, i ->
                     if (i == 0) {
                         selectedLieuId = null
-                        binding.btnPickLieuRattache.text = "Lieu rattaché (optionnel) : aucun"
+                        binding.btnPickLieu.text = "📍 Choisir parmi les lieux existants"
                     } else {
-                        selectedLieuId = lieux[i - 1].id
-                        binding.btnPickLieuRattache.text = "Lieu rattaché : ${lieux[i - 1].nom}"
+                        val lieu = lieux[i - 1]
+                        selectedLieuId = lieu.id
+                        binding.evAdresse.setText("${lieu.nom}, ${lieu.adresse}")
+                        binding.btnPickLieu.text = "📍 Lieu : ${lieu.nom}"
                     }
                 }
                 .setNegativeButton("Fermer", null)

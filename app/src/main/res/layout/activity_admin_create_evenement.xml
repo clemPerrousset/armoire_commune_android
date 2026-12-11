@@ -120,20 +120,11 @@
                 android:minHeight="48dp"
                 android:text="📍 Choisir parmi les lieux existants" />
 
-            <Button
-                android:id="@+id/btnPickLieuRattache"
-                style="@style/Widget.App.Button.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:minHeight="48dp"
-                android:text="Lieu rattaché (optionnel) : aucun" />
-
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Le point relais de ce lieu verra l'événement. Laissez « aucun » si l'événement se tient ailleurs."
+                android:text="Choisir un lieu existant le rattache à l'événement : son point relais le verra. Pour un événement ailleurs, saisissez simplement l'adresse."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
