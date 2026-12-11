@@ -42,7 +42,7 @@ class ReservationViewModel : ViewModel() {
 
     fun createReservation(objetId: Int, lieuId: Int, date: String, nbSemaines: Int = 1) {
         viewModelScope.launch {
-            _reservationResult.value = repository.createReservation(objetId, lieuId, date, nbSemaines)
+            _reservationResult.value = repository.createReservation(objetId, lieuId, date, nbSemaines).error
         }
     }
 }

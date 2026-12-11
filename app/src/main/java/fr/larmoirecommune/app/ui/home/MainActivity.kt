@@ -62,14 +62,8 @@ class MainActivity : AppCompatActivity() {
     private var showPasswordReminder by mutableStateOf(false)
     private var bilan by mutableStateOf<Bilan?>(null)
 
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted: Boolean ->
-        if (!isGranted) {
-            // L'utilisateur a refusé la permission, on peut l'informer
-            // Toast.makeText(this, "Les notifications sont désactivées", Toast.LENGTH_SHORT).show()
-        }
-    }
+    // Mise à jour native Google Play (vérifiée à chaque retour sur l'accueil)
+    private val inAppUpdate = fr.larmoirecommune.app.utils.InAppUpdate(this)
 
     private val requestCameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -78,18 +72,6 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, ScannerActivity::class.java))
         } else {
             Toast.makeText(this, "La permission caméra est nécessaire pour scanner des QR codes", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun checkNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
         }
     }
 
@@ -135,11 +117,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupWorker()
-        checkNotificationPermission()
+        // La permission de notification n'est plus demandée au lancement : elle l'est à la
+        // réservation, avec un écran explicatif (voir NotificationPermissionPrompt)
+    }
+
+    override fun onDestroy() {
+        inAppUpdate.unregister()
+        super.onDestroy()
     }
 
     override fun onResume() {
         super.onResume()
+        inAppUpdate.check()
         // Appel API pour récupérer les droits utilisateur (et rafraîchir après login/logout)
         fetchUserAndSetupDashboard()
     }

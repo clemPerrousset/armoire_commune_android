@@ -45,6 +45,7 @@ class ReservationDetailActivity : AppCompatActivity() {
         viewModel.cancelResult.observe(this) { success ->
             when (success) {
                 true  -> {
+                    fr.larmoirecommune.app.worker.ReservationReminders.cancel(this, reservationId)
                     Toast.makeText(this, "Réservation annulée", Toast.LENGTH_SHORT).show()
                     finish()
                 }

@@ -8,12 +8,16 @@ import androidx.lifecycle.lifecycleScope
 import fr.larmoirecommune.app.databinding.ActivityReservationRecapBinding
 import fr.larmoirecommune.app.network.ApiClient
 import fr.larmoirecommune.app.repository.ObjectRepository
+import fr.larmoirecommune.app.utils.InAppReview
+import fr.larmoirecommune.app.worker.ReservationReminders
 import kotlinx.coroutines.launch
 
 /** Récapitulatif d'une réservation : rien n'est envoyé au serveur avant « Confirmer ». */
 class ReservationRecapActivity : AppCompatActivity() {
     private lateinit var binding: ActivityReservationRecapBinding
     private val repository = ObjectRepository()
+    // Doit être créé avant STARTED (enregistrement du launcher de permission)
+    private val notificationPrompt = NotificationPermissionPrompt(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,12 +67,20 @@ class ReservationRecapActivity : AppCompatActivity() {
         binding.btnConfirm.setOnClickListener {
             binding.btnConfirm.isEnabled = false // évite les envois multiples
             lifecycleScope.launch {
-                val error = repository.createReservation(objectId, lieuId, date, nb)
+                val result = repository.createReservation(objectId, lieuId, date, nb)
+                val error = result.error
                 if (error == null) {
                     ApiClient.currentUserCredits = before - nb
                     Toast.makeText(this@ReservationRecapActivity, "Réservation confirmée !", Toast.LENGTH_LONG).show()
                     setResult(RESULT_OK)
-                    finish()
+                    // Rappels de fin de réservation (date de fin calculée par le serveur)
+                    result.reservation?.id?.let { id ->
+                        ReservationReminders.schedule(this@ReservationRecapActivity, id, name, result.reservation.dateFin)
+                    }
+                    // Écran explicatif + permission, puis fenêtre native de notation, puis fermeture
+                    notificationPrompt.ask {
+                        InAppReview.request(this@ReservationRecapActivity) { finish() }
+                    }
                 } else {
                     binding.btnConfirm.isEnabled = true
                     Toast.makeText(this@ReservationRecapActivity, "Erreur : $error", Toast.LENGTH_LONG).show()

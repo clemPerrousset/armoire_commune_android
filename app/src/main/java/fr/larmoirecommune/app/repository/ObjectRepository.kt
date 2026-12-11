@@ -120,8 +120,11 @@ class ObjectRepository {
         return cachedReservations.find { it.id == id }
     }
 
-    /** Retourne null en cas de succès, sinon le message d'erreur renvoyé par le serveur. */
-    suspend fun createReservation(objetId: Int, lieuId: Int, dateDebut: String, nbSemaines: Int = 1): String? {
+    /** Résultat d'une création : [error] null = succès ; [reservation] = réservation créée (dates calculées par le serveur). */
+    data class CreateResult(val error: String?, val reservation: Reservation? = null)
+
+    /** En cas d'échec, [CreateResult.error] contient le message d'erreur renvoyé par le serveur. */
+    suspend fun createReservation(objetId: Int, lieuId: Int, dateDebut: String, nbSemaines: Int = 1): CreateResult {
         return try {
             val request = CreateReservationRequest(
                 objetId = objetId,
@@ -138,20 +141,24 @@ class ObjectRepository {
             // silencieusement traité comme un succès.
             if (response.status.value in 200..299) {
                 cachedReservations = emptyList()
-                null
+                // Le corps n'est utile que pour les rappels : s'il est illisible, la réservation reste réussie
+                val created = try { response.body<Reservation>() } catch (e: Exception) { null }
+                CreateResult(null, created)
             } else {
                 val raw = response.bodyAsText()
                 Log.e("ObjectRepository", "createReservation ${response.status}: $raw")
                 val detail = try { JSONObject(raw).optString("detail") } catch (e: Exception) { "" }
-                when {
-                    detail.isNotBlank() -> detail
-                    response.status.value == 401 -> "Session expirée, reconnectez-vous"
-                    else -> "Erreur serveur (${response.status.value})"
-                }
+                CreateResult(
+                    when {
+                        detail.isNotBlank() -> detail
+                        response.status.value == 401 -> "Session expirée, reconnectez-vous"
+                        else -> "Erreur serveur (${response.status.value})"
+                    }
+                )
             }
         } catch (e: Exception) {
             e.printStackTrace()
-            "Impossible de joindre le serveur"
+            CreateResult("Impossible de joindre le serveur")
         }
     }
 

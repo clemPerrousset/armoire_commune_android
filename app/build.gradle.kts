@@ -12,7 +12,7 @@ android {
         applicationId = "fr.larmoirecommune.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
+        versionCode = 12
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -93,6 +93,12 @@ dependencies {
 
     // Recadrage photo (zoom / déplacement avant envoi)
     implementation("com.github.yalantis:ucrop:2.2.8")
+
+    // Notation et mise à jour natives Google Play
+    implementation("com.google.android.play:review:2.0.2")
+    implementation("com.google.android.play:review-ktx:2.0.2")
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
 
     // QR Code
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
