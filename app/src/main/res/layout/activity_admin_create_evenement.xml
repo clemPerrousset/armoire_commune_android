@@ -120,6 +120,23 @@
                 android:minHeight="48dp"
                 android:text="📍 Choisir parmi les lieux existants" />
 
+            <Button
+                android:id="@+id/btnPickLieuRattache"
+                style="@style/Widget.App.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="Lieu rattaché (optionnel) : aucun" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Le point relais de ce lieu verra l'événement. Laissez « aucun » si l'événement se tient ailleurs."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.App.TextInputLayout"
                 android:layout_width="match_parent"

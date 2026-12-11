@@ -27,6 +27,7 @@
         <activity android:name=".ui.objects.ReservationDetailActivity" />
         <activity android:name=".ui.admin.AdminCreateObjectActivity" />
         <activity android:name=".ui.admin.AdminCreateLieuActivity" />
+        <activity android:name=".ui.admin.AdminCreatePointRelaisActivity" />
         <activity android:name=".ui.admin.AdminReservationsActivity" />
         <activity android:name=".ui.profile.ProfileActivity" />
         <activity android:name=".ui.home.EvenementsActivity" />

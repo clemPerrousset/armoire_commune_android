@@ -14,6 +14,7 @@ import fr.larmoirecommune.app.R
 import fr.larmoirecommune.app.model.Bilan
 import fr.larmoirecommune.app.model.User
 import fr.larmoirecommune.app.ui.admin.AdminCreateEvenementActivity
+import fr.larmoirecommune.app.ui.admin.AdminCreatePointRelaisActivity
 import fr.larmoirecommune.app.ui.admin.AdminEvenementsActivity
 import fr.larmoirecommune.app.network.ApiClient
 import fr.larmoirecommune.app.ui.admin.AdminCreateConsommableActivity
@@ -331,6 +332,9 @@ class MainActivity : AppCompatActivity() {
             items = listOf(
                 DashboardItem(getString(R.string.menu_admin_create_lieu), R.drawable.ic_map_pin, create) {
                     startActivity(Intent(this, AdminCreateLieuActivity::class.java))
+                },
+                DashboardItem("Créer admin lieu", R.drawable.ic_profile, create) {
+                    startActivity(Intent(this, AdminCreatePointRelaisActivity::class.java))
                 },
                 DashboardItem("Modifier un lieu", R.drawable.ic_edit, edit) {
                     startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "lieu"))

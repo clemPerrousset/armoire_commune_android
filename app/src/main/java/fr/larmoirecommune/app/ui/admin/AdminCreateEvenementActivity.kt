@@ -34,6 +34,7 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
     private var endHour = -1   // heure de fin optionnelle (-1 = non renseignée)
     private var endMinute = 0
     private var minute = 0
+    private var selectedLieuId: Int? = null   // lieu rattaché (le point relais de ce lieu voit l'événement)
 
     private val photoPicker = PhotoPicker(this) { uri ->
         imageUri = uri
@@ -54,6 +55,7 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
         binding.btnTime.setOnClickListener { pickTime() }
         binding.btnEndTime.setOnClickListener { pickEndTime() }
         binding.btnPickLieu.setOnClickListener { pickLieu() }
+        binding.btnPickLieuRattache.setOnClickListener { pickLieuRattache() }
         binding.saveButton.setOnClickListener { save() }
         refreshDateButtons()
 
@@ -77,6 +79,11 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
             binding.evDescription.setText(ev.description.orEmpty())
             binding.evAdresse.setText(ev.adresse.orEmpty())
             binding.evUrl.setText(ev.urlYapla.orEmpty())
+            selectedLieuId = ev.lieuId
+            ev.lieuId?.let { id ->
+                val nom = ObjectRepository().getLieux().firstOrNull { it.id == id }?.nom
+                if (nom != null) binding.btnPickLieuRattache.text = "Lieu rattaché : $nom"
+            }
             try {
                 val parts = ev.dateDebut.split("T")
                 val dp = parts[0].split("-").map { it.toInt() }
@@ -150,6 +157,27 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
         }
     }
 
+    /** Rattache l'événement à un lieu (ou à aucun) : seul le point relais de ce lieu le verra. */
+    private fun pickLieuRattache() {
+        lifecycleScope.launch {
+            val lieux = ObjectRepository().getLieux().filter { it.id != null }
+            val noms = (listOf("Aucun (autre adresse)") + lieux.map { it.nom }).toTypedArray()
+            AlertDialog.Builder(this@AdminCreateEvenementActivity)
+                .setTitle("Lieu rattaché")
+                .setItems(noms) { _, i ->
+                    if (i == 0) {
+                        selectedLieuId = null
+                        binding.btnPickLieuRattache.text = "Lieu rattaché (optionnel) : aucun"
+                    } else {
+                        selectedLieuId = lieux[i - 1].id
+                        binding.btnPickLieuRattache.text = "Lieu rattaché : ${lieux[i - 1].nom}"
+                    }
+                }
+                .setNegativeButton("Fermer", null)
+                .show()
+        }
+    }
+
     private fun save() {
         val titre = binding.evTitre.text.toString().trim()
         if (titre.isBlank() || year == -1) {
@@ -172,7 +200,7 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
             dateDebut = String.format("%04d-%02d-%02dT%02d:%02d:00", year, month + 1, day, hour, minute),
             dateFin = if (endHour >= 0) String.format("%04d-%02d-%02dT%02d:%02d:00", year, month + 1, day, endHour, endMinute) else null,
             urlYapla = link.ifBlank { null },
-            lieuId = null // remplacé par le lieu choisi à la tâche suivante
+            lieuId = selectedLieuId
         )
         binding.saveButton.isEnabled = false
         lifecycleScope.launch {
