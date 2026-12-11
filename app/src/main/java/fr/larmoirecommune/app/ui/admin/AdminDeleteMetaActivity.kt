@@ -15,11 +15,21 @@ import fr.larmoirecommune.app.repository.AdminRepository
 import fr.larmoirecommune.app.repository.ObjectRepository
 import kotlinx.coroutines.launch
 
-/** Suppression des catégories (tags) et des lieux, avec avertissement avant chaque suppression. */
+/**
+ * Suppression des catégories (tags) ou des lieux, avec avertissement avant chaque suppression.
+ * L'extra [EXTRA_TYPE] choisit la liste affichée : [TYPE_TAG] ou [TYPE_LIEU].
+ */
 class AdminDeleteMetaActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_TYPE = "TYPE"
+        const val TYPE_TAG = "tag"
+        const val TYPE_LIEU = "lieu"
+    }
+
     private val adminRepository = AdminRepository()
     private val objectRepository = ObjectRepository()
     private lateinit var container: LinearLayout
+    private val type: String by lazy { intent.getStringExtra(EXTRA_TYPE) ?: TYPE_TAG }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,17 +44,23 @@ class AdminDeleteMetaActivity : AppCompatActivity() {
 
     private fun load() {
         lifecycleScope.launch {
-            val tags = objectRepository.getTags()
-            val lieux = objectRepository.getLieux()
+            val isLieu = type == TYPE_LIEU
+            val tags = if (isLieu) emptyList() else objectRepository.getTags()
+            val lieux = if (isLieu) objectRepository.getLieux() else emptyList()
             container.removeAllViews()
             addTitle("Attention : une suppression est définitive.")
-            addTitle("Catégories")
-            tags.forEach { tag ->
-                addRow(tag.nom) { tag.id?.let { id -> confirm("la catégorie « ${tag.nom} »", "Les objets de cette catégorie seront conservés, sans catégorie.") { deleteTag(id) } } }
-            }
-            addTitle("Lieux")
-            lieux.forEach { lieu ->
-                addRow(lieu.nom) { lieu.id?.let { id -> confirm("le lieu « ${lieu.nom} »", "Impossible s'il a des réservations en cours.") { deleteLieu(id) } } }
+            if (isLieu) {
+                title = "Supprimer un lieu"
+                addTitle("Lieux")
+                lieux.forEach { lieu ->
+                    addRow(lieu.nom) { lieu.id?.let { id -> confirm("le lieu « ${lieu.nom} »", "Impossible s'il a des réservations en cours.") { deleteLieu(id) } } }
+                }
+            } else {
+                title = "Supprimer un tag"
+                addTitle("Catégories")
+                tags.forEach { tag ->
+                    addRow(tag.nom) { tag.id?.let { id -> confirm("la catégorie « ${tag.nom} »", "Les objets de cette catégorie seront conservés, sans catégorie.") { deleteTag(id) } } }
+                }
             }
         }
     }

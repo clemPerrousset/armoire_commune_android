@@ -56,7 +56,8 @@ import io.ktor.client.request.get
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
-    private var dashboardItems by mutableStateOf<List<DashboardItem>>(emptyList())
+    private var dashboardSections by mutableStateOf<List<DashboardSection>>(emptyList())
+    private var pinnedItem by mutableStateOf<DashboardItem?>(null)
     private var showPasswordReminder by mutableStateOf(false)
     private var bilan by mutableStateOf<Bilan?>(null)
 
@@ -122,7 +123,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             HomeScreen(
-                items = dashboardItems,
+                sections = dashboardSections,
+                pinnedItem = pinnedItem,
                 showPasswordReminder = showPasswordReminder,
                 onPasswordReminderClick = { startActivity(Intent(this, ProfileActivity::class.java)) },
                 bilan = bilan,
@@ -211,7 +213,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupDashboardItems() {
         // Liste des éléments accessibles à tous
-        val items = mutableListOf(
+        val items = listOf(
             DashboardItem(getString(R.string.menu_lieux), R.drawable.ic_map_pin) {
                 startActivity(Intent(this, LieuMapActivity::class.java))
             },
@@ -247,75 +249,128 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
-        // Ajout du scanner pour Admin ou Point Relais
-        if (ApiClient.currentUserIsAdmin || ApiClient.currentUserIsPointRelais) {
-            items.add(0, DashboardItem("Scanner QR Code", R.drawable.ic_scan) {
+        // Scanner QR (Admin ou Point Relais) : bandeau épinglé tout en haut, hors catégorie
+        pinnedItem = if (ApiClient.currentUserIsAdmin || ApiClient.currentUserIsPointRelais) {
+            DashboardItem("Scanner QR Code", R.drawable.ic_scan, Tone.TEAL) {
                 checkCameraPermissionAndScan()
-            })
+            }
+        } else null
+
+        // Non-admin : la vue adhérent classique, inchangée (couleurs en alternance)
+        if (!ApiClient.currentUserIsAdmin) {
+            dashboardSections = listOf(DashboardSection(title = null, items = items))
+            return
         }
 
-        // Ajout des éléments Admin SI l'utilisateur est admin
-        if (ApiClient.currentUserIsAdmin) {
-            items.add(DashboardItem(getString(R.string.menu_admin_create_object), R.drawable.ic_add_box) {
-                startActivity(Intent(this, AdminCreateObjectActivity::class.java))
-            })
-            items.add(DashboardItem(getString(R.string.menu_admin_create_lieu), R.drawable.ic_map_pin) {
-                startActivity(Intent(this, AdminCreateLieuActivity::class.java))
-            })
-            items.add(DashboardItem(getString(R.string.menu_admin_create_tag), R.drawable.ic_label) {
-                startActivity(Intent(this, AdminCreateTagActivity::class.java))
-            })
-            items.add(DashboardItem("Statistiques", R.drawable.ic_chart) {
-                startActivity(Intent(this, AdminStatsActivity::class.java))
-            })
-            items.add(DashboardItem("Objets en retard", R.drawable.ic_warning, alert = true) {
-                startActivity(Intent(this, AdminAlertObjectsActivity::class.java))
-            })
-            items.add(DashboardItem("À vérifier", R.drawable.ic_check_circle) {
-                startActivity(Intent(this, AdminVerificationActivity::class.java))
-            })
-            items.add(DashboardItem("En maintenance", R.drawable.ic_build) {
-                startActivity(Intent(this, AdminMaintenanceObjectsActivity::class.java))
-            })
-            items.add(DashboardItem("Congé admin", R.drawable.ic_event) {
-                startActivity(Intent(this, AdminCongesActivity::class.java))
-            })
-            items.add(DashboardItem(getString(R.string.menu_admin_reservations), R.drawable.ic_list) {
-                startActivity(Intent(this, AdminReservationsActivity::class.java))
-            })
-            items.add(DashboardItem("Gérer les événements", R.drawable.ic_event) {
-                startActivity(Intent(this, AdminEvenementsActivity::class.java))
-            })
-            items.add(DashboardItem("Créer un événement", R.drawable.ic_add_box) {
-                startActivity(Intent(this, AdminCreateEvenementActivity::class.java))
-            })
-            items.add(DashboardItem("Réservations archivées", R.drawable.ic_reservations) {
-                startActivity(Intent(this, AdminReservationsArchiveesActivity::class.java))
-            })
-            items.add(DashboardItem("Modifier un objet", R.drawable.ic_edit) {
-                startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "objet"))
-            })
-            items.add(DashboardItem("Modifier un lieu", R.drawable.ic_edit) {
-                startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "lieu"))
-            })
-            items.add(DashboardItem("Créer consommable", R.drawable.ic_cart) {
-                startActivity(Intent(this, AdminCreateConsommableActivity::class.java))
-            })
-            items.add(DashboardItem("Modifier un consommable", R.drawable.ic_edit) {
-                startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "consommable"))
-            })
-            items.add(DashboardItem("Supprimer un consommable", R.drawable.ic_delete, alert = true) {
-                startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "consommable_suppr"))
-            })
-            items.add(DashboardItem("Supprimer un objet", R.drawable.ic_delete, alert = true) {
-                startActivity(Intent(this, AdminDeleteObjectsActivity::class.java))
-            })
-            items.add(DashboardItem("Supprimer tag / lieu", R.drawable.ic_delete, alert = true) {
-                startActivity(Intent(this, AdminDeleteMetaActivity::class.java))
-            })
-        }
+        // Admin : 4 catégories. Code couleur par type d'action :
+        // vert = consulter, turquoise = créer, jaune = modifier, rouge = supprimer / alerte.
+        val consult = Tone.GREEN
+        val create = Tone.TEAL
+        val edit = Tone.YELLOW
+        val danger = Tone.RED
 
-        // Affichage final dans le RecyclerView
-        dashboardItems = items
+        val terrain = DashboardSection(
+            title = "📦 Terrain & suivi des prêts",
+            subtitle = "Permanences, tournées des points relais, contrôle des retours",
+            items = listOf(
+                DashboardItem(getString(R.string.menu_admin_reservations), R.drawable.ic_list, consult) {
+                    startActivity(Intent(this, AdminReservationsActivity::class.java))
+                },
+                DashboardItem("Objets en retard", R.drawable.ic_warning, danger) {
+                    startActivity(Intent(this, AdminAlertObjectsActivity::class.java))
+                },
+                DashboardItem("À vérifier", R.drawable.ic_check_circle, consult) {
+                    startActivity(Intent(this, AdminVerificationActivity::class.java))
+                },
+                DashboardItem("En maintenance", R.drawable.ic_build, consult) {
+                    startActivity(Intent(this, AdminMaintenanceObjectsActivity::class.java))
+                },
+                DashboardItem("Réservations archivées", R.drawable.ic_reservations, consult) {
+                    startActivity(Intent(this, AdminReservationsArchiveesActivity::class.java))
+                },
+            )
+        )
+
+        val catalogue = DashboardSection(
+            title = "🛠️ Catalogue",
+            subtitle = "Objets, consommables et tags",
+            items = listOf(
+                DashboardItem(getString(R.string.menu_admin_create_object), R.drawable.ic_add_box, create) {
+                    startActivity(Intent(this, AdminCreateObjectActivity::class.java))
+                },
+                DashboardItem("Modifier un objet", R.drawable.ic_edit, edit) {
+                    startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "objet"))
+                },
+                DashboardItem("Supprimer un objet", R.drawable.ic_delete, danger) {
+                    startActivity(Intent(this, AdminDeleteObjectsActivity::class.java))
+                },
+                DashboardItem("Créer consommable", R.drawable.ic_cart, create) {
+                    startActivity(Intent(this, AdminCreateConsommableActivity::class.java))
+                },
+                DashboardItem("Modifier un consommable", R.drawable.ic_edit, edit) {
+                    startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "consommable"))
+                },
+                DashboardItem("Supprimer un consommable", R.drawable.ic_delete, danger) {
+                    startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "consommable_suppr"))
+                },
+                DashboardItem(getString(R.string.menu_admin_create_tag), R.drawable.ic_label, create) {
+                    startActivity(Intent(this, AdminCreateTagActivity::class.java))
+                },
+                DashboardItem("Supprimer un tag", R.drawable.ic_delete, danger) {
+                    startActivity(
+                        Intent(this, AdminDeleteMetaActivity::class.java)
+                            .putExtra(AdminDeleteMetaActivity.EXTRA_TYPE, AdminDeleteMetaActivity.TYPE_TAG)
+                    )
+                },
+            )
+        )
+
+        val logistique = DashboardSection(
+            title = "📍 Logistique",
+            subtitle = "Lieux et points relais",
+            items = listOf(
+                DashboardItem(getString(R.string.menu_admin_create_lieu), R.drawable.ic_map_pin, create) {
+                    startActivity(Intent(this, AdminCreateLieuActivity::class.java))
+                },
+                DashboardItem("Modifier un lieu", R.drawable.ic_edit, edit) {
+                    startActivity(Intent(this, AdminPickEditActivity::class.java).putExtra("TYPE", "lieu"))
+                },
+                DashboardItem("Supprimer un lieu", R.drawable.ic_delete, danger) {
+                    startActivity(
+                        Intent(this, AdminDeleteMetaActivity::class.java)
+                            .putExtra(AdminDeleteMetaActivity.EXTRA_TYPE, AdminDeleteMetaActivity.TYPE_LIEU)
+                    )
+                },
+            )
+        )
+
+        val pilotage = DashboardSection(
+            title = "📅 Événements & pilotage",
+            subtitle = "Vie associative, planification et analyse de l'activité",
+            items = listOf(
+                DashboardItem("Gérer les événements", R.drawable.ic_event, edit) {
+                    startActivity(Intent(this, AdminEvenementsActivity::class.java))
+                },
+                DashboardItem("Créer un événement", R.drawable.ic_add_box, create) {
+                    startActivity(Intent(this, AdminCreateEvenementActivity::class.java))
+                },
+                DashboardItem("Statistiques", R.drawable.ic_chart, consult) {
+                    startActivity(Intent(this, AdminStatsActivity::class.java))
+                },
+                DashboardItem("Congé admin", R.drawable.ic_event, edit) {
+                    startActivity(Intent(this, AdminCongesActivity::class.java))
+                },
+            )
+        )
+
+        // Les boutons de la vue classique, regroupés pour qu'un admin puisse emprunter
+        // sans mélanger ses actions personnelles avec la gestion (consultation = vert)
+        val espaceAdherent = DashboardSection(
+            title = "👤 Mon espace adhérent",
+            subtitle = "Emprunter et suivre mes propres réservations",
+            items = items.map { it.copy(tone = consult) }
+        )
+
+        dashboardSections = listOf(terrain, catalogue, logistique, pilotage, espaceAdherent)
     }
 }

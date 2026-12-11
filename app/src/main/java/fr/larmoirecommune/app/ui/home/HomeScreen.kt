@@ -66,16 +66,29 @@ enum class Tone(val start: Color, val end: Color) {
     RED(Color(0xFFEF6B5B), Color(0xFFC9392A)),
 }
 
+/**
+ * Une tuile du tableau de bord.
+ * [tone] = couleur imposée (code couleur par type d'action) ; null = alternance automatique
+ * turquoise / jaune / vert, utilisée par la vue adhérent classique.
+ */
 data class DashboardItem(
     val title: String,
     val iconRes: Int,
-    val alert: Boolean = false,
+    val tone: Tone? = null,
     val action: () -> Unit
+)
+
+/** Groupe de tuiles. [title] null = pas d'en-tête (vue adhérent classique). */
+data class DashboardSection(
+    val title: String?,
+    val subtitle: String? = null,
+    val items: List<DashboardItem>
 )
 
 @Composable
 fun HomeScreen(
-    items: List<DashboardItem>,
+    sections: List<DashboardSection>,
+    pinnedItem: DashboardItem? = null,
     showPasswordReminder: Boolean = false,
     onPasswordReminderClick: () -> Unit = {},
     bilan: Bilan? = null,
@@ -107,6 +120,10 @@ fun HomeScreen(
                     )
                 }
             }
+            // Action la plus fréquente en tournée : épinglée tout en haut, hors catégorie
+            if (pinnedItem != null) {
+                item(span = { GridItemSpan(maxLineSpan) }) { PinnedBanner(pinnedItem) }
+            }
             if (showPasswordReminder) {
                 item(span = { GridItemSpan(maxLineSpan) }) { PasswordReminder(onPasswordReminderClick) }
             }
@@ -114,13 +131,75 @@ fun HomeScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) { BilanHeader(bilan) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) { SearchBar(onSearchClick) }
-            // Turquoise, jaune, vert en alternance ; rouge réservé aux éléments d'alerte
+            // Couleur imposée par l'item (vert = consulter, turquoise = créer, jaune = modifier,
+            // rouge = supprimer / alerte) ; sinon turquoise, jaune, vert en alternance.
             val palette = listOf(Tone.TEAL, Tone.YELLOW, Tone.GREEN)
-            val tones = items.runningFold(0) { n, it -> if (it.alert) n else n + 1 }
-            itemsIndexed(items) { index, item ->
-                DashboardCard(item, if (item.alert) Tone.RED else palette[tones[index] % palette.size])
+            var autoIndex = 0
+            sections.forEach { section ->
+                if (section.title != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SectionHeader(section.title, section.subtitle)
+                    }
+                }
+                val tones = section.items.map { it.tone ?: palette[autoIndex++ % palette.size] }
+                itemsIndexed(section.items) { index, item ->
+                    DashboardCard(item, tones[index])
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, subtitle: String?) {
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Text(
+            text = title,
+            color = Teal,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                color = Grey,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+    }
+}
+
+/** Bandeau pleine largeur, plus bas qu'une tuile : accès rapide au scanner QR. */
+@Composable
+private fun PinnedBanner(item: DashboardItem) {
+    val shape = RoundedCornerShape(22.dp)
+    val tone = item.tone ?: Tone.TEAL
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(76.dp)
+            .shadow(4.dp, shape)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(tone.start, tone.end)))
+            .clickable(onClick = item.action)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(item.iconRes),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(Color.White),
+            modifier = Modifier.size(34.dp)
+        )
+        Text(
+            text = item.title,
+            color = Color.White,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 14.dp)
+        )
     }
 }
 
