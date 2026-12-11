@@ -338,6 +338,7 @@ data class Evenement(
     @SerialName("date_fin") val dateFin: String? = null,
     val image: String? = null,
     @SerialName("url_yapla") val urlYapla: String? = null,
+    @SerialName("lieu_id") val lieuId: Int? = null,
     val inscrit: Boolean = false
 )
 
@@ -348,7 +349,17 @@ data class EvenementRequest(
     val adresse: String? = null,
     @SerialName("date_debut") val dateDebut: String,
     @SerialName("date_fin") val dateFin: String? = null,
-    @SerialName("url_yapla") val urlYapla: String? = null
+    @SerialName("url_yapla") val urlYapla: String? = null,
+    // Sans valeur par défaut : toujours envoyé, même à null (null = retirer le lieu rattaché).
+    @SerialName("lieu_id") val lieuId: Int?
+)
+
+/** Création d'un compte point relais (POST /admin/point-relais). */
+@Serializable
+data class CreatePointRelaisRequest(
+    val email: String,
+    val password: String,
+    @SerialName("lieu_id") val lieuId: Int
 )
 
 /** Inscription déclarée à un événement (désinscriptions à vérifier côté admin). */

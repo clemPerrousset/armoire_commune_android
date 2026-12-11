@@ -19,4 +19,14 @@ class EvenementRepository {
             emptyList()
         }
     }
+
+    /** Événements à venir rattachés aux lieux du point relais connecté. */
+    suspend fun getEvenementsPointRelais(): List<Evenement> {
+        return try {
+            ApiClient.client.get(ApiClient.getUrl("/point-relais/evenements")).body()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
 }

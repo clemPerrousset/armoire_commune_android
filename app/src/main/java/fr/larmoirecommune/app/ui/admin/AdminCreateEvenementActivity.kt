@@ -171,7 +171,8 @@ class AdminCreateEvenementActivity : AppCompatActivity() {
             adresse = binding.evAdresse.text.toString().trim().ifBlank { null },
             dateDebut = String.format("%04d-%02d-%02dT%02d:%02d:00", year, month + 1, day, hour, minute),
             dateFin = if (endHour >= 0) String.format("%04d-%02d-%02dT%02d:%02d:00", year, month + 1, day, endHour, endMinute) else null,
-            urlYapla = link.ifBlank { null }
+            urlYapla = link.ifBlank { null },
+            lieuId = null // remplacé par le lieu choisi à la tâche suivante
         )
         binding.saveButton.isEnabled = false
         lifecycleScope.launch {

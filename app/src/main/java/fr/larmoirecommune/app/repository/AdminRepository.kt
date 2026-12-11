@@ -23,6 +23,8 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
+import io.ktor.client.statement.bodyAsText
+import org.json.JSONObject
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
@@ -32,6 +34,36 @@ import fr.larmoirecommune.app.model.Tag
 class AdminRepository {
 
     // --- LIEUX ---
+
+    /** Crée un compte point relais lié à un lieu. En cas d'échec, le message vient du `detail` de l'API. */
+    suspend fun createPointRelais(email: String, password: String, lieuId: Int): Result<Unit> {
+        return try {
+            val response = ApiClient.client.post(ApiClient.getUrl("/admin/point-relais")) {
+                contentType(ContentType.Application.Json)
+                setBody(fr.larmoirecommune.app.model.CreatePointRelaisRequest(email, password, lieuId))
+            }
+            if (response.status.value in 200..299) {
+                Result.success(Unit)
+            } else {
+                val detail = try { JSONObject(response.bodyAsText()).optString("detail") } catch (e: Exception) { "" }
+                Result.failure(Exception(detail.ifBlank { "Erreur ${response.status.value}" }))
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.failure(e)
+        }
+    }
+
+    /** Réservations des lieux du point relais connecté (lecture seule). */
+    suspend fun getPointRelaisReservations(status: String? = null): List<Reservation> {
+        return try {
+            val query = if (status != null) "?status=$status" else ""
+            ApiClient.client.get(ApiClient.getUrl("/point-relais/reservations$query")).body()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
 
     suspend fun createLieu(nom: String, lat: Double, long: Double, adresse: String, description: String? = null): Boolean {
         return try {
