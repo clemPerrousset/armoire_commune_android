@@ -104,7 +104,7 @@ class ReservationActivity : AppCompatActivity() {
 
     private fun endDateString(): String {
         val endCal = selectedThursday.clone() as Calendar
-        endCal.add(Calendar.DAY_OF_YEAR, 6 + 7 * (nbSemaines - 1))
+        endCal.add(Calendar.DAY_OF_YEAR, 6 + 7 * (nbSemaines - 1) + 7 * closedWeeksInRange())
         return fr.larmoirecommune.app.utils.BookingCalendar.format(endCal)
     }
 
@@ -203,7 +203,7 @@ class ReservationActivity : AppCompatActivity() {
 
     private fun updateDateSummary() {
         val endCal = selectedThursday.clone() as Calendar
-        endCal.add(Calendar.DAY_OF_YEAR, 6 + 7 * (nbSemaines - 1))
+        endCal.add(Calendar.DAY_OF_YEAR, 6 + 7 * (nbSemaines - 1) + 7 * closedWeeksInRange())
 
         val startStr = String.format(
             "%02d/%02d/%04d",
@@ -288,14 +288,24 @@ class ReservationActivity : AppCompatActivity() {
         binding.tvLieuInfo.visibility = View.VISIBLE
     }
 
-    /** Congés de l'équipe qui chevauchent la période choisie (en semaines). */
+    /**
+     * Semaines offertes : congés de l'équipe pendant le prêt ou sur la semaine de remise (le jeudi
+     * qui suit la date de retour). Chaque semaine ajoutée repousse la remise, qui peut alors
+     * tomber sur un nouveau congé : on recalcule jusqu'à stabilité (même règle que le serveur).
+     */
     private fun closedWeeksInRange(): Int {
+        val closures = (viewModel.fermetureRanges.value ?: emptyList())
+            .map { (s, e) -> parseIsoToMillis(s) to parseIsoToMillis(e) }
         val start = selectedThursday.timeInMillis
-        val endCal = selectedThursday.clone() as Calendar
-        endCal.add(Calendar.DAY_OF_YEAR, 7 * nbSemaines - 1)
-        val end = endCal.timeInMillis
-        return (viewModel.fermetureRanges.value ?: emptyList()).count { (s, e) ->
-            start <= parseIsoToMillis(e) && end >= parseIsoToMillis(s)
+        var n = 0
+        while (true) {
+            val remise = selectedThursday.clone() as Calendar
+            // Jeudi de remise = lendemain du mercredi de retour, décalé des n semaines déjà offertes
+            remise.add(Calendar.DAY_OF_YEAR, 7 * nbSemaines + 7 * n)
+            val remiseMs = remise.timeInMillis
+            val newN = closures.count { (s, e) -> s <= remiseMs && e >= start }
+            if (newN == n) return n
+            n = newN
         }
     }
 
@@ -305,8 +315,9 @@ class ReservationActivity : AppCompatActivity() {
             binding.tvClosureWarning.visibility = View.GONE
         } else {
             binding.tvClosureWarning.text =
-                "⚠ Attention : l'équipe est en congé pendant cette période. La réservation " +
-                    "sera plus longue de $n semaine(s), sans crédit supplémentaire."
+                "⚠ La remise tombe pendant un congé de l'équipe : la durée d'emprunt est augmentée de " +
+                    "$n semaine(s), gratuitement, sans crédit supplémentaire."
+            binding.tvClosureWarning.setTextColor(android.graphics.Color.RED)
             binding.tvClosureWarning.visibility = View.VISIBLE
         }
     }

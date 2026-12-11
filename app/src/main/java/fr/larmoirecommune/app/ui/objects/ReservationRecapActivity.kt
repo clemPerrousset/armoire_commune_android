@@ -54,8 +54,9 @@ class ReservationRecapActivity : AppCompatActivity() {
             binding.btnConfirm.isEnabled = true
         }
         if (closed > 0) {
-            binding.recapWarning.text = "⚠ L'équipe est en congé sur cette période : la réservation sera " +
-                "prolongée de $closed semaine(s), sans crédit supplémentaire."
+            binding.recapWarning.text = "⚠ La remise tombe pendant un congé de l'équipe : la durée d'emprunt est " +
+                "augmentée de $closed semaine(s), gratuitement, sans crédit supplémentaire."
+            binding.recapWarning.setTextColor(android.graphics.Color.RED)
             binding.recapWarning.visibility = View.VISIBLE
         }
 
