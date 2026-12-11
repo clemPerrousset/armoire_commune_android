@@ -63,7 +63,8 @@ class MainActivity : AppCompatActivity() {
     private var bilan by mutableStateOf<Bilan?>(null)
 
     // Mise à jour native Google Play (vérifiée à chaque retour sur l'accueil)
-    private val inAppUpdate = fr.larmoirecommune.app.utils.InAppUpdate(this)
+    // Créée dans onCreate : le contexte n'existe pas encore à l'initialisation du champ
+    private lateinit var inAppUpdate: fr.larmoirecommune.app.utils.InAppUpdate
 
     private val requestCameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -104,6 +105,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        inAppUpdate = fr.larmoirecommune.app.utils.InAppUpdate(this)
         setContent {
             HomeScreen(
                 sections = dashboardSections,
@@ -321,6 +323,9 @@ class MainActivity : AppCompatActivity() {
                 },
                 DashboardItem("Supprimer un objet", R.drawable.ic_delete, danger) {
                     startActivity(Intent(this, AdminDeleteObjectsActivity::class.java))
+                },
+                DashboardItem("Catalogue PDF", R.drawable.ic_list, consult) {
+                    fr.larmoirecommune.app.ui.admin.CatalogueExport.exportAndSend(this)
                 },
                 DashboardItem("Créer consommable", R.drawable.ic_cart, create) {
                     startActivity(Intent(this, AdminCreateConsommableActivity::class.java))

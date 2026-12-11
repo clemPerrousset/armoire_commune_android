@@ -246,6 +246,18 @@ class AdminRepository {
         }
     }
 
+    // --- PDF du catalogue (tous les objets, classés par catégorie) ---
+
+    suspend fun downloadCataloguePdf(): ByteArray? {
+        return try {
+            val response = ApiClient.client.get(ApiClient.getUrl("/admin/objets/catalogue.pdf"))
+            if (response.status.value in 200..299) response.body<ByteArray>() else null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
     // --- ÉVÉNEMENTS ---
 
     suspend fun getEvenements(): List<fr.larmoirecommune.app.model.Evenement> {
