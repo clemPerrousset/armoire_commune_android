@@ -76,6 +76,24 @@ class ProfileActivity : AppCompatActivity() {
         setupMenuOptions()
         loadProfileData()
         setupEditListeners()
+        if (ApiClient.currentUserIsPointRelais && !ApiClient.currentUserIsAdmin) simplifyForPointRelais()
+    }
+
+    /**
+     * Compte point relais : profil réduit à l'essentiel (mot de passe, FAQ, politiques, aide, déconnexion).
+     * Pas d'adhésion, de crédits, de réservations, d'historique ni de favoris.
+     */
+    private fun simplifyForPointRelais() {
+        // Carte « Adhésion » (type, ancienneté, téléphone, crédits)
+        (binding.tvMemberType.parent.parent as View).visibility = View.GONE
+        // Section « Mon activité » : libellé + carte (réservations, historique, favoris)
+        binding.labelActivite.visibility = View.GONE
+        (binding.btnMyReservations.root.parent.parent as View).visibility = View.GONE
+        // « Mes crédits » et le séparateur qui le suit
+        val helpList = binding.btnCredits.root.parent as android.view.ViewGroup
+        val creditsIndex = helpList.indexOfChild(binding.btnCredits.root)
+        helpList.getChildAt(creditsIndex + 1)?.visibility = View.GONE
+        binding.btnCredits.root.visibility = View.GONE
     }
 
     override fun onResume() {
