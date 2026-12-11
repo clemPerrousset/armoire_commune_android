@@ -118,7 +118,8 @@ class ReservationActivity : AppCompatActivity() {
 
         repeat(10) {
             val thursday = cal.clone() as Calendar
-            val isBooked = isThursdayBooked(thursday, bookedRanges)
+            // Jeudi de retrait en congé de l'équipe : non sélectionnable (le serveur refuse aussi)
+            val isBooked = isThursdayBooked(thursday, bookedRanges) || isThursdayClosed(thursday)
 
             val chip = Chip(this).apply {
                 text = formatChipDate(thursday)
@@ -157,6 +158,14 @@ class ReservationActivity : AppCompatActivity() {
             val exStart = parseIsoToMillis(startStr)
             val exEnd = parseIsoToMillis(endStr)
             newStart <= exEnd && newEnd >= exStart
+        }
+    }
+
+    /** Le jeudi de retrait tombe dans une semaine de congé : aucun retrait possible. */
+    private fun isThursdayClosed(thursday: Calendar): Boolean {
+        val t = thursday.timeInMillis
+        return (viewModel.fermetureRanges.value ?: emptyList()).any { (s, e) ->
+            t >= parseIsoToMillis(s) && t <= parseIsoToMillis(e)
         }
     }
 
@@ -296,8 +305,8 @@ class ReservationActivity : AppCompatActivity() {
             binding.tvClosureWarning.visibility = View.GONE
         } else {
             binding.tvClosureWarning.text =
-                "⚠ Attention : l'équipe est en congé sur cette période. Vous pouvez réserver quand même : " +
-                    "la réservation sera plus longue de $n semaine(s), sans crédit supplémentaire."
+                "⚠ Attention : l'équipe est en congé pendant cette période. La réservation " +
+                    "sera plus longue de $n semaine(s), sans crédit supplémentaire."
             binding.tvClosureWarning.visibility = View.VISIBLE
         }
     }

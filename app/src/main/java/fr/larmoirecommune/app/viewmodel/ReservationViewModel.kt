@@ -21,7 +21,7 @@ class ReservationViewModel : ViewModel() {
     private val _bookedRanges = MutableLiveData<List<Pair<String, String>>>(emptyList())
     val bookedRanges: LiveData<List<Pair<String, String>>> = _bookedRanges
 
-    /** Semaines de congé de l'équipe : n'empêchent plus la réservation, la prolongent. */
+    /** Semaines de congé de l'équipe : jeudi de retrait bloqué ; un congé pendant le prêt le prolonge. */
     private val _fermetureRanges = MutableLiveData<List<Pair<String, String>>>(emptyList())
     val fermetureRanges: LiveData<List<Pair<String, String>>> = _fermetureRanges
 
