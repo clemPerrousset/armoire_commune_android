@@ -405,6 +405,17 @@ class AdminRepository {
         }
     }
 
+    /** Point relais : retrait / restitution depuis la liste (limité à ses lieux côté serveur). */
+    suspend fun avancerReservationPointRelais(reservationId: Int): Boolean {
+        return try {
+            val response = ApiClient.client.post(ApiClient.getUrl("/point-relais/reservations/$reservationId/avancer"))
+            response.status.value in 200..299
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
     suspend fun deleteTag(tagId: Int): Boolean {
         return try {
             val response = ApiClient.client.delete(ApiClient.getUrl("/admin_meta/tags/$tagId"))
@@ -470,9 +481,11 @@ class AdminRepository {
 
     // --- SCAN QR ---
 
-    suspend fun scanObjet(objetId: Int): ScanResult? {
+    /** [apercu] = true : le serveur décrit la transition de statut sans l'appliquer. */
+    suspend fun scanObjet(objetId: Int, apercu: Boolean = false): ScanResult? {
         return try {
-            ApiClient.client.post(ApiClient.getUrl("/objets/$objetId/scan")).body()
+            val url = ApiClient.getUrl("/objets/$objetId/scan") + if (apercu) "?apercu=true" else ""
+            ApiClient.client.post(url).body()
         } catch (e: Exception) {
             e.printStackTrace()
             null

@@ -22,7 +22,7 @@ class AdminReservationsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityAdminReservationsBinding
     private val repository = AdminRepository()
     private var activeFilter: String? = null
-    // Point relais : réservations de ses lieux, en lecture seule (le statut avance via le scanner)
+    // Point relais : réservations de ses lieux ; il ne peut faire avancer que le retrait et la restitution
     private val pointRelaisMode by lazy { intent.getBooleanExtra("POINT_RELAIS_MODE", false) }
 
     private val nextStatus = mapOf(
@@ -31,6 +31,8 @@ class AdminReservationsActivity : AppCompatActivity() {
         "retire" to "restitue",
         "restitue" to "en_verification"
     )
+
+    private val pointRelaisStatuses = setOf("mis_a_disposition", "retire")
 
     private val adapter = AdminReservationAdapter { reservation ->
         val next = nextStatus[reservation.status]
@@ -42,17 +44,24 @@ class AdminReservationsActivity : AppCompatActivity() {
                 })
             }
             .setNegativeButton("Fermer", null)
-        if (next != null && !pointRelaisMode) {
-            builder.setMessage("Statut : ${ReservationStatus.label(reservation.status)}" + borrowerText(reservation))
-            builder.setPositiveButton("Passer à « ${ReservationStatus.label(next)} »") { _, _ ->
+        val info = "Statut : ${ReservationStatus.label(reservation.status)}" + borrowerText(reservation)
+        // Un point relais ne gère que le retrait et la restitution
+        val canAdvance = next != null && (!pointRelaisMode || reservation.status in pointRelaisStatuses)
+        if (canAdvance) {
+            builder.setMessage(info)
+            builder.setPositiveButton("Passer à « ${ReservationStatus.label(next!!)} »") { _, _ ->
                 lifecycleScope.launch {
-                    val ok = repository.avancerReservation(reservation.id ?: return@launch)
+                    val id = reservation.id ?: return@launch
+                    val ok = if (pointRelaisMode) repository.avancerReservationPointRelais(id)
+                             else repository.avancerReservation(id)
                     Toast.makeText(this@AdminReservationsActivity, if (ok) "Statut mis à jour" else "Erreur", Toast.LENGTH_SHORT).show()
                     loadReservations()
                 }
             }
+        } else if (pointRelaisMode && next != null) {
+            builder.setMessage(info + "\n\n⚠ Action admin à faire")
         } else {
-            builder.setMessage("Statut : ${ReservationStatus.label(reservation.status)}" + borrowerText(reservation))
+            builder.setMessage(info)
         }
         builder.show()
     }
