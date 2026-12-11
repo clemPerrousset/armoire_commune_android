@@ -158,7 +158,8 @@ class MainActivity : AppCompatActivity() {
                 showPasswordReminder = user.hasDefaultPassword
 
                 showPendingNotifications()
-                loadBilan()
+                // Le point relais (non admin) n'emprunte pas : pas de bilan économies / CO₂ sur sa home
+                if (user.isPointRelais && !user.isAdmin) bilan = null else loadBilan()
 
                 // Update welcome text if user has a name (assuming User has prenom/nom)
                 // binding.welcomeText.text = "Bonjour ${user.prenom ?: ""} !"
